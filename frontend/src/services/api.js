@@ -1,7 +1,7 @@
 import axios from "axios";
 
 const rawBaseUrl =
-  import.meta.env.VITE_API_BASE_URL || "http://127.0.0.1:8000";
+  import.meta.env.VITE_API_BASE_URL || "https://dfrf-2rk5.onrender.com";
 
 // Ensure no trailing slash to prevent double-slash endpoints like //login
 const API_BASE_URL = rawBaseUrl.replace(/\/+$/, "");
