@@ -10,8 +10,17 @@ from app.api.main import app
 
 try:
     from a2wsgi import ASGIMiddleware
-    wsgi = ASGIMiddleware(app)
+    _wsgi = ASGIMiddleware(app)
 except Exception:
-    wsgi = app
+    _wsgi = None
 
+class UniversalApp:
+    """Seamlessly supports both WSGI (2 args) and ASGI (3 args) workers without blocking"""
+    def __call__(self, *args, **kwargs):
+        if len(args) == 2 and _wsgi is not None:
+            return _wsgi(*args, **kwargs)
+        return app(*args, **kwargs)
+
+wsgi = UniversalApp()
 application = wsgi
+app = wsgi
