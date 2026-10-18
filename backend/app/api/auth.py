@@ -32,7 +32,13 @@ class UserLogin(BaseModel):
 @router.post("/register")
 def register(user: UserRegister):
 
-    existing = users.find_one({"username": user.username})
+    try:
+        existing = users.find_one({"username": user.username})
+    except Exception as e:
+        raise HTTPException(
+            status_code=503,
+            detail="Database connection failed. Ensure MongoDB Atlas Network Access allows connections (0.0.0.0/0)."
+        )
 
     if existing:
         raise HTTPException(
@@ -54,9 +60,15 @@ def register(user: UserRegister):
 @router.post("/login")
 def login(user: UserLogin):
 
-    db_user = users.find_one(
-        {"username": user.username}
-    )
+    try:
+        db_user = users.find_one(
+            {"username": user.username}
+        )
+    except Exception as e:
+        raise HTTPException(
+            status_code=503,
+            detail="Database connection failed. Ensure MongoDB Atlas Network Access allows connections (0.0.0.0/0)."
+        )
 
     if not db_user:
         raise HTTPException(

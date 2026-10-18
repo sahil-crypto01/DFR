@@ -16,10 +16,21 @@ MONGODB_URI = os.getenv("MONGODB_URI")
 if not MONGODB_URI:
     raise ValueError("MONGODB_URI environment variable is missing. Set it in your .env file or hosting environment variables.")
 
-client = MongoClient(
-    MONGODB_URI,
-    serverSelectionTimeoutMS=10000
-)
+try:
+    import certifi
+    ca_file = certifi.where()
+except ImportError:
+    ca_file = None
+
+client_kwargs = {
+    "serverSelectionTimeoutMS": 5000,
+    "connectTimeoutMS": 5000,
+    "socketTimeoutMS": 5000,
+}
+if ca_file:
+    client_kwargs["tlsCAFile"] = ca_file
+
+client = MongoClient(MONGODB_URI, **client_kwargs)
 
 db = client["digital_forensics"]
 
