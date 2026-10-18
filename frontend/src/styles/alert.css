@@ -1,0 +1,35 @@
+.alert-card{
+    background:white;
+    border-left:6px solid;
+    border-radius:12px;
+    padding:15px;
+    margin-top:15px;
+    box-shadow:0 3px 8px rgba(0,0,0,.08);
+}
+
+.alert-header{
+    display:flex;
+    justify-content:space-between;
+    margin-bottom:10px;
+    font-size:13px;
+}
+
+.alert-event{
+    font-weight:600;
+}
+
+.high{
+    border-color:#dc2626;
+}
+
+.medium{
+    border-color:#f59e0b;
+}
+
+.low{
+    border-color:#16a34a;
+}
+
+.severity{
+    font-weight:bold;
+}

@@ -1,0 +1,27 @@
+# Python bytecode and cache
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+
+# Environment files
+.env
+.env.*
+!.env.example
+mongo.env.txt
+
+# Virtual environments
+venv/
+env/
+ENV/
+
+# Output files
+*.log
+*.pdf
+output/
+
+# Data folders (keep folder structure if needed)
+uploads/*
+!uploads/.gitkeep
+evidence/*
+!evidence/.gitkeep

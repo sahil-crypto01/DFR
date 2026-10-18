@@ -1,0 +1,80 @@
+.sidebar{
+    width:260px;
+    height:100vh;
+    background:#111827;
+    color:white;
+    display:flex;
+    flex-direction:column;
+    justify-content:space-between;
+    position:sticky;
+    top:0;
+    padding:20px;
+}
+
+.logo{
+    text-align:center;
+    margin-bottom:30px;
+}
+
+.logo-icon{
+    font-size:50px;
+    color:#22c55e;
+}
+
+.logo h2{
+    margin-top:10px;
+}
+
+.logo p{
+    color:#9ca3af;
+    font-size:13px;
+}
+
+.menu{
+    display:flex;
+    flex-direction:column;
+    gap:8px;
+}
+
+.menu-item{
+    display:flex;
+    align-items:center;
+    gap:12px;
+    padding:12px 15px;
+    text-decoration:none;
+    color:white;
+    border-radius:8px;
+    transition:.3s;
+}
+
+.menu-item:hover{
+    background:#1f2937;
+    transform:translateX(5px);
+}
+
+.active{
+    background:#2563eb;
+}
+
+.sidebar-footer{
+    background:#1f2937;
+    padding:15px;
+    border-radius:10px;
+    text-align:center;
+}
+
+.status{
+    margin-top:10px;
+    color:#22c55e;
+    display:flex;
+    justify-content:center;
+    align-items:center;
+    gap:8px;
+}
+
+.status-dot{
+    width:10px;
+    height:10px;
+    background:#22c55e;
+    border-radius:50%;
+}

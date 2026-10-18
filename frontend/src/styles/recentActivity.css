@@ -1,0 +1,35 @@
+.timeline{
+    margin-top:20px;
+}
+
+.timeline-item{
+    display:flex;
+    gap:15px;
+    margin-bottom:20px;
+}
+
+.timeline-dot{
+    width:14px;
+    height:14px;
+    background:#2563eb;
+    border-radius:50%;
+    margin-top:8px;
+}
+
+.timeline-content{
+    background:#f8fafc;
+    width:100%;
+    padding:15px;
+    border-radius:10px;
+    border-left:4px solid #2563eb;
+}
+
+.timeline-content h4{
+    margin-bottom:5px;
+    color:#111827;
+}
+
+.timeline-content p{
+    color:#6b7280;
+    font-size:14px;
+}

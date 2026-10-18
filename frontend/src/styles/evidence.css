@@ -1,0 +1,92 @@
+.evidence-container{
+    padding:20px;
+}
+
+.evidence-card{
+    background:white;
+    padding:30px;
+    border-radius:15px;
+    box-shadow:0 3px 12px rgba(0,0,0,.08);
+    max-width:700px;
+}
+
+.evidence-card input{
+    margin-bottom:20px;
+}
+
+.evidence-card button{
+    background:#2563eb;
+    color:white;
+    border:none;
+    padding:12px 20px;
+    border-radius:8px;
+    cursor:pointer;
+    margin-right:10px;
+    margin-top:15px;
+}
+
+.evidence-card button:hover{
+    background:#1d4ed8;
+}
+
+textarea{
+    width:100%;
+    height:100px;
+    margin-top:10px;
+    resize:none;
+    padding:10px;
+    border-radius:8px;
+}
+
+.verified{
+    margin-top:20px;
+    padding:15px;
+    background:#dcfce7;
+    color:#166534;
+    border-radius:8px;
+    font-weight:bold;
+}
+
+.tampered{
+    margin-top:20px;
+    padding:15px;
+    background:#fee2e2;
+    color:#991b1b;
+    border-radius:8px;
+    font-weight:bold;
+}
+.history-table{
+    width:100%;
+    border-collapse:collapse;
+    margin-top:20px;
+}
+
+.history-table th{
+    background:#2563eb;
+    color:white;
+    padding:12px;
+}
+
+.history-table td{
+    border:1px solid #ddd;
+    padding:10px;
+    text-align:center;
+}
+
+.history-table tr:nth-child(even){
+    background:#f8fafc;
+}
+
+.history-table tr:hover{
+    background:#e2e8f0;
+}
+
+.notfound{
+    margin-top:15px;
+    background:#facc15;
+    color:#111827;
+    padding:10px;
+    border-radius:8px;
+    font-weight:bold;
+    text-align:center;
+}

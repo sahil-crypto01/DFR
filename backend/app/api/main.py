@@ -1,0 +1,135 @@
+import os
+from fastapi import FastAPI
+from fastapi.middleware.cors import CORSMiddleware
+
+from app.database.db import (
+    file_events,
+    system_events,
+    network_events,
+    usb_events,
+    log_events,
+)
+
+from app.api.dashboard import router as dashboard_router
+from app.api.recent_activity import router as recent_router
+from app.api.alerts import router as alerts_router
+from app.api.search import router as search_router
+from app.api.report import router as report_router
+from app.api.evidence import router as evidence_router
+from app.api.auth import router as auth_router
+from app.api.websocket import router as websocket_router
+from app.api.users import router as users_router
+from app.api.process import router as process_router
+from app.api.network import router as network_router
+from app.api.case_management import router as case_router
+
+app = FastAPI(title="Digital Forensic Readiness API")
+
+# Configure CORS
+allowed_origins_env = os.getenv("ALLOWED_ORIGINS", "").strip()
+if allowed_origins_env == "*":
+    allow_origins = []
+    allow_origin_regex = r".*"
+elif allowed_origins_env:
+    allow_origins = [o.strip() for o in allowed_origins_env.split(",") if o.strip()]
+    allow_origin_regex = r"https?://.*\.vercel\.app"
+else:
+    allow_origins = [
+        "http://localhost:5173",
+        "http://localhost:3000",
+        "http://127.0.0.1:5173",
+        "http://127.0.0.1:3000",
+    ]
+    allow_origin_regex = r"https?://.*\.vercel\.app"
+
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=allow_origins,
+    allow_origin_regex=allow_origin_regex,
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
+
+# Register Routers
+app.include_router(dashboard_router)
+app.include_router(recent_router)
+app.include_router(alerts_router)
+app.include_router(search_router)
+app.include_router(report_router)
+app.include_router(evidence_router)
+app.include_router(auth_router)
+app.include_router(users_router)
+app.include_router(websocket_router)
+app.include_router(process_router)
+app.include_router(network_router)
+app.include_router(case_router)
+
+@app.get("/")
+def home():
+    return {
+        "message": "Digital Forensic Readiness API is Running"
+    }
+
+
+@app.get("/health")
+def health_check():
+    return {
+        "status": "healthy"
+    }
+
+
+@app.get("/file-events")
+def get_file_events():
+    data = list(file_events.find())
+
+    for item in data:
+        item["_id"] = str(item["_id"])
+
+    return data
+
+
+@app.get("/system-events")
+def get_system_events():
+    data = list(system_events.find())
+
+    for item in data:
+        item["_id"] = str(item["_id"])
+
+    return data
+
+
+@app.get("/network-events")
+def get_network_events():
+    data = list(network_events.find())
+
+    for item in data:
+        item["_id"] = str(item["_id"])
+
+    return data
+
+
+@app.get("/usb-events")
+def get_usb_events():
+    data = list(usb_events.find())
+
+    for item in data:
+        item["_id"] = str(item["_id"])
+
+    return data
+
+
+@app.get("/log-events")
+def get_log_events():
+    data = list(log_events.find())
+
+    for item in data:
+        item["_id"] = str(item["_id"])
+
+    return data
+
+
+if __name__ == "__main__":
+    import uvicorn
+    port = int(os.getenv("PORT", 8000))
+    uvicorn.run("app.api.main:app", host="0.0.0.0", port=port, reload=True)
