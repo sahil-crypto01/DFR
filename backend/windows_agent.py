@@ -11,16 +11,38 @@ from pathlib import Path
 from datetime import datetime, timezone
 
 if hasattr(sys.stdout, "reconfigure"):
-    sys.stdout.reconfigure(line_buffering=True)
+    sys.stdout.reconfigure(encoding="utf-8", errors="replace", line_buffering=True)
+if hasattr(sys.stderr, "reconfigure"):
+    sys.stderr.reconfigure(encoding="utf-8", errors="replace", line_buffering=True)
 
-BASE_DIR = Path(__file__).resolve().parent
-if str(BASE_DIR) not in sys.path:
-    sys.path.insert(0, str(BASE_DIR))
+
+current_file = Path(__file__).resolve()
+possible_envs = [
+    current_file.parent / ".env",
+    current_file.parent / "backend" / ".env",
+    current_file.parents[1] / "backend" / ".env" if len(current_file.parents) > 1 else None,
+    Path.cwd() / "backend" / ".env",
+    Path.cwd() / ".env",
+]
+env_file = next((p for p in possible_envs if p and p.is_file()), None)
 
 from dotenv import load_dotenv
-load_dotenv(BASE_DIR / ".env")
+if env_file:
+    load_dotenv(env_file, override=True)
+else:
+    load_dotenv()
+
+backend_dir = current_file.parent if current_file.parent.name == "backend" else current_file.parent / "backend"
+if str(backend_dir) not in sys.path:
+    sys.path.insert(0, str(backend_dir))
+
+
+from watchdog.observers import Observer
+from watchdog.events import FileSystemEventHandler
 
 API_URL = os.getenv("MONITOR_API_URL", "").rstrip("/")
+
+
 AGENT_TOKEN = os.getenv("MONITOR_AGENT_TOKEN", "").strip()
 WATCH_FOLDER = os.getenv("MONITOR_FOLDER", "")
 
@@ -210,7 +232,7 @@ if __name__ == "__main__":
         raise SystemExit(f"Set MONITOR_FOLDER to an existing folder. Current: {WATCH_FOLDER}")
 
     print("=============================================================")
-    print("   🛡  DFRF - UNIFIED LIVE FORENSIC MONITORING AGENT         ")
+    print("   [DFRF] UNIFIED LIVE FORENSIC MONITORING AGENT            ")
     print("=============================================================")
     print(f" [OK] Target API URL : {API_URL}")
     print(f" [OK] Watched Folder : {WATCH_FOLDER}")
@@ -242,8 +264,9 @@ if __name__ == "__main__":
     observer.schedule(FileMonitor(), WATCH_FOLDER, recursive=True)
     observer.start()
 
-    print("\n🟢 Agent is running! Performing real-time forensic collection...")
+    print("\n[ACTIVE] Agent is running! Performing real-time forensic collection...")
     print("Press Ctrl+C to stop.\n")
+
 
     try:
         while True:
