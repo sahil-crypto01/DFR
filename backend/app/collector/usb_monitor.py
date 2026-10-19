@@ -17,16 +17,38 @@ def calculate_risk(size_gb):
     return "Low"
 
 
+def is_usb_device(partition):
+    dev = str(partition.device or "").lower()
+    opts = str(partition.opts or "").lower()
+    fstype = str(partition.fstype or "").lower()
+    mount = str(partition.mountpoint or "").upper()
+
+    # Linux USB devices
+    if dev.startswith("/dev/sd") or "/media/" in dev:
+        return True
+
+    # Windows Removable Storage
+    if "removable" in opts or "cdrom" in opts:
+        return True
+
+    # Removable flash drives often formatted as FAT32 / exFAT on Windows non-C drive
+    if fstype in ["fat32", "exfat"] and not mount.startswith("C:"):
+        return True
+
+    return False
+
+
 def monitor_usb():
 
     global known_devices
 
     current_devices = set()
 
-    for partition in psutil.disk_partitions():
+    for partition in psutil.disk_partitions(all=True):
 
-        if not partition.device.startswith("/dev/sd"):
+        if not is_usb_device(partition):
             continue
+
 
         current_devices.add(partition.device)
 

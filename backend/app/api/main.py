@@ -124,6 +124,10 @@ def get_system_events():
         data = list(system_events.find().sort([("timestamp", -1), ("_id", -1)]).limit(100))
         for item in data:
             serialize_doc(item)
+            if "user" not in item:
+                item["user"] = item.get("username") or "System"
+            if "os" not in item:
+                item["os"] = item.get("operating_system") or "Windows"
         return data
     except Exception:
         return []
@@ -146,9 +150,14 @@ def get_usb_events():
         data = list(usb_events.find().sort([("timestamp", -1), ("_id", -1)]).limit(100))
         for item in data:
             serialize_doc(item)
+            if "file_system" not in item:
+                item["file_system"] = item.get("filesystem") or "NTFS"
+            if "mount_point" not in item:
+                item["mount_point"] = item.get("mountpoint") or ""
         return data
     except Exception:
         return []
+
 
 
 @app.get("/log-events")

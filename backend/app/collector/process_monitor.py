@@ -28,9 +28,9 @@ def calculate_risk(cpu, memory_mb, path):
     return "Low"
 
 
-def collect_processes():
+def collect_processes(verbose=False):
 
-    process_events.delete_many({})
+    docs = []
 
     for process in psutil.process_iter([
         "pid",
@@ -43,14 +43,13 @@ def collect_processes():
 
         try:
 
-            cpu = process.cpu_percent(interval=0.1)
+            cpu = process.cpu_percent(interval=None)
 
             memory = process.memory_info().rss / (1024 * 1024)
 
             path = process.info["exe"] or ""
 
             data = {
-
                 "pid": process.info["pid"],
                 "name": process.info["name"],
                 "username": process.info["username"],
@@ -59,22 +58,15 @@ def collect_processes():
                 "cpu_usage": cpu,
                 "memory_mb": round(memory, 2),
                 "risk": calculate_risk(cpu, memory, path),
-                "start_time": datetime.fromtimestamp(
-                    process.info["create_time"]
+                "start_time": (
+                    datetime.fromtimestamp(process.info["create_time"])
+                    if process.info.get("create_time")
+                    else datetime.now()
                 ),
                 "timestamp": datetime.now()
-
             }
 
-            process_events.insert_one(data)
-
-            print("------------------------------------------")
-            print(f"PID       : {data['pid']}")
-            print(f"Process   : {data['name']}")
-            print(f"CPU       : {data['cpu_usage']} %")
-            print(f"Memory    : {data['memory_mb']} MB")
-            print(f"Risk      : {data['risk']}")
-            print("------------------------------------------")
+            docs.append(data)
 
         except (
             psutil.NoSuchProcess,
@@ -82,6 +74,13 @@ def collect_processes():
             psutil.ZombieProcess
         ):
             continue
+
+    if docs:
+        process_events.delete_many({})
+        process_events.insert_many(docs)
+        if verbose:
+            print(f"[PROCESS] Synced {len(docs)} running processes")
+
 
 
 if __name__ == "__main__":

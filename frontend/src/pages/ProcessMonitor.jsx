@@ -6,32 +6,36 @@ function ProcessMonitor() {
     const [processes, setProcesses] = useState([]);
 
     useEffect(() => {
+        let isMounted = true;
+        let timerId = null;
+        let isFetching = false;
+
+        const fetchProcesses = async () => {
+            if (isFetching) return;
+            isFetching = true;
+            try {
+                const res = await api.get("/process-events");
+                if (isMounted && Array.isArray(res.data)) {
+                    setProcesses(res.data);
+                }
+            } catch (err) {
+                console.error("Process fetch error:", err);
+            } finally {
+                isFetching = false;
+                if (isMounted) {
+                    timerId = setTimeout(fetchProcesses, 5000);
+                }
+            }
+        };
 
         fetchProcesses();
 
-        const interval = setInterval(fetchProcesses, 5000);
-
-        return () => clearInterval(interval);
-
+        return () => {
+            isMounted = false;
+            if (timerId) clearTimeout(timerId);
+        };
     }, []);
 
-    const fetchProcesses = async () => {
-
-        try {
-
-            const res = await api.get(
-                "/process-events"
-            );
-
-            setProcesses(res.data);
-
-        } catch (err) {
-
-            console.log(err);
-
-        }
-
-    };
 
     return (
 

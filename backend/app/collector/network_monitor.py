@@ -27,12 +27,10 @@ def calculate_risk(remote_ip, remote_port):
     return "Low"
 
 
-def collect_network_connections():
-
-    # Clear previous data
-    network_events.delete_many({})
+def collect_network_connections(verbose=False):
 
     connections = psutil.net_connections(kind="inet")
+    docs = []
 
     for conn in connections:
 
@@ -58,12 +56,17 @@ def collect_network_connections():
                 "timestamp": datetime.now()
             }
 
-            network_events.insert_one(document)
-
-            print(document)
+            docs.append(document)
 
         except Exception:
             continue
+
+    if docs:
+        network_events.delete_many({})
+        network_events.insert_many(docs)
+        if verbose:
+            print(f"[NETWORK] Synced {len(docs)} active network connections")
+
 
 
 if __name__ == "__main__":

@@ -1,3 +1,4 @@
+import sys
 import os
 import time
 import json
@@ -9,15 +10,18 @@ import urllib.error
 from pathlib import Path
 from datetime import datetime, timezone
 
-from dotenv import load_dotenv
-from watchdog.observers import Observer
-from watchdog.events import FileSystemEventHandler
+if hasattr(sys.stdout, "reconfigure"):
+    sys.stdout.reconfigure(line_buffering=True)
 
 BASE_DIR = Path(__file__).resolve().parent
+if str(BASE_DIR) not in sys.path:
+    sys.path.insert(0, str(BASE_DIR))
+
+from dotenv import load_dotenv
 load_dotenv(BASE_DIR / ".env")
 
 API_URL = os.getenv("MONITOR_API_URL", "").rstrip("/")
-AGENT_TOKEN = os.getenv("MONITOR_AGENT_TOKEN", "")
+AGENT_TOKEN = os.getenv("MONITOR_AGENT_TOKEN", "").strip()
 WATCH_FOLDER = os.getenv("MONITOR_FOLDER", "")
 
 _last_events = {}
@@ -91,7 +95,7 @@ def event_worker():
                     method="POST",
                 )
                 with urllib.request.urlopen(request, timeout=20) as response:
-                    print(f"[SENT] {payload['event_type']}: {payload['file_path']} | HTTP {response.status}")
+                    print(f"[FILE EVENT SENT] {payload['event_type']}: {payload['file_path']} | HTTP {response.status}")
                     success = True
                     break
             except urllib.error.HTTPError as error:
@@ -155,6 +159,46 @@ class FileMonitor(FileSystemEventHandler):
             )
 
 
+def system_monitor_loop():
+    while not stop_worker.is_set():
+        try:
+            from app.collector.system_monitoring import collect_system_information
+            collect_system_information(verbose=False)
+        except Exception as e:
+            print(f"[SYSTEM MONITOR ERROR] {e}")
+        stop_worker.wait(5)
+
+
+def process_monitor_loop():
+    while not stop_worker.is_set():
+        try:
+            from app.collector.process_monitor import collect_processes
+            collect_processes(verbose=False)
+        except Exception as e:
+            print(f"[PROCESS MONITOR ERROR] {e}")
+        stop_worker.wait(10)
+
+
+def network_monitor_loop():
+    while not stop_worker.is_set():
+        try:
+            from app.collector.network_monitor import collect_network_connections
+            collect_network_connections(verbose=False)
+        except Exception as e:
+            print(f"[NETWORK MONITOR ERROR] {e}")
+        stop_worker.wait(15)
+
+
+def usb_monitor_loop():
+    while not stop_worker.is_set():
+        try:
+            from app.collector.usb_monitor import monitor_usb
+            monitor_usb()
+        except Exception as e:
+            print(f"[USB MONITOR ERROR] {e}")
+        stop_worker.wait(5)
+
+
 if __name__ == "__main__":
     if not API_URL.startswith("https://"):
         raise SystemExit("Set MONITOR_API_URL to your HTTPS Render backend URL.")
@@ -163,18 +207,43 @@ if __name__ == "__main__":
         raise SystemExit("MONITOR_AGENT_TOKEN is missing from backend/.env")
 
     if not WATCH_FOLDER or not Path(WATCH_FOLDER).is_dir():
-        raise SystemExit("Set MONITOR_FOLDER to an existing folder.")
+        raise SystemExit(f"Set MONITOR_FOLDER to an existing folder. Current: {WATCH_FOLDER}")
 
+    print("=============================================================")
+    print("   🛡  DFRF - UNIFIED LIVE FORENSIC MONITORING AGENT         ")
+    print("=============================================================")
+    print(f" [OK] Target API URL : {API_URL}")
+    print(f" [OK] Watched Folder : {WATCH_FOLDER}")
+    print(" [OK] Live Monitors  : Files, System (CPU/RAM/Disk), Processes, Network, USB")
+    print("=============================================================")
+
+    # Start Event Worker
     worker_thread = threading.Thread(target=event_worker, daemon=True)
     worker_thread.start()
 
+    # Start System Monitor (5s)
+    sys_thread = threading.Thread(target=system_monitor_loop, daemon=True)
+    sys_thread.start()
+
+    # Start Process Monitor (10s)
+    proc_thread = threading.Thread(target=process_monitor_loop, daemon=True)
+    proc_thread.start()
+
+    # Start Network Monitor (15s)
+    net_thread = threading.Thread(target=network_monitor_loop, daemon=True)
+    net_thread.start()
+
+    # Start USB Monitor (5s)
+    usb_thread = threading.Thread(target=usb_monitor_loop, daemon=True)
+    usb_thread.start()
+
+    # Start Watchdog File Observer
     observer = Observer()
     observer.schedule(FileMonitor(), WATCH_FOLDER, recursive=True)
     observer.start()
 
-    print(f"Monitoring: {WATCH_FOLDER}")
-    print(f"Cloud API: {API_URL}")
-    print("Press Ctrl+C to stop.")
+    print("\n🟢 Agent is running! Performing real-time forensic collection...")
+    print("Press Ctrl+C to stop.\n")
 
     try:
         while True:
@@ -185,5 +254,6 @@ if __name__ == "__main__":
     finally:
         observer.join()
         stop_worker.set()
-        worker_thread.join(timeout=5)
+        worker_thread.join(timeout=3)
         print("Agent stopped cleanly.")
+

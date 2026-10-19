@@ -78,7 +78,7 @@ def calculate_risk(cpu, ram, disk):
 # -----------------------------
 # Collect System Information
 # -----------------------------
-def collect_system_information():
+def collect_system_information(verbose=True):
 
     try:
 
@@ -113,20 +113,20 @@ def collect_system_information():
         )
 
         cpu_freq = psutil.cpu_freq()
+        user_name = getpass.getuser()
+        os_sys = platform.system()
 
         data = {
 
             "hostname": hostname,
-
-            "username": getpass.getuser(),
-
-            "operating_system": platform.system(),
-
+            "username": user_name,
+            "user": user_name,
+            "operating_system": os_sys,
+            "os": os_sys,
             "os_version": platform.version(),
-
             "kernel": platform.release(),
-
             "processor": platform.processor(),
+
 
             "cpu_usage": cpu,
 
@@ -197,43 +197,24 @@ def collect_system_information():
 
         system_events.insert_one(data)
 
-        print("\n==============================================")
-        print(" LIVE SYSTEM MONITOR ")
-        print("==============================================")
+        if verbose:
+            print("\n==============================================")
+            print(" LIVE SYSTEM MONITOR ")
+            print("==============================================")
+            print(f"Hostname        : {hostname}")
+            print(f"User            : {data['username']}")
+            print(f"Operating System: {data['operating_system']}")
+            print(f"Kernel          : {data['kernel']}")
+            print(f"IP Address      : {ip}")
+            print(f"MAC Address     : {data['mac_address']}")
+            print("----------------------------------------------")
+            print(f"CPU Usage       : {cpu}%")
+            print(f"RAM Usage       : {memory.percent}%")
+            print(f"Disk Usage      : {disk.percent}%")
+            print("==============================================")
+        else:
+            print(f"[SYSTEM] CPU: {cpu}% | RAM: {memory.percent}% | Disk: {disk.percent}%")
 
-        print(f"Hostname        : {hostname}")
-        print(f"User            : {data['username']}")
-        print(f"Operating System: {data['operating_system']}")
-        print(f"Kernel          : {data['kernel']}")
-        print(f"IP Address      : {ip}")
-        print(f"MAC Address     : {data['mac_address']}")
-
-        print("----------------------------------------------")
-
-        print(f"CPU Usage       : {cpu}%")
-        print(f"CPU Cores       : {data['cpu_cores']}")
-        print(f"CPU Frequency   : {data['cpu_frequency']} MHz")
-
-        print("----------------------------------------------")
-
-        print(f"RAM Usage       : {memory.percent}%")
-        print(f"RAM             : {data['used_ram_gb']} / {data['total_ram_gb']} GB")
-
-        print("----------------------------------------------")
-
-        print(f"Disk Usage      : {disk.percent}%")
-        print(f"Disk            : {data['used_disk_gb']} / {data['total_disk_gb']} GB")
-
-        print("----------------------------------------------")
-
-        print(f"Boot Time       : {boot_time}")
-        print(f"Uptime          : {data['uptime']}")
-        print(f"Battery         : {battery_percent}")
-        print(f"Logged Users    : {len(users)}")
-        print(f"Risk Level      : {data['risk']}")
-        print(f"Timestamp       : {data['timestamp']}")
-
-        print("==============================================")
 
     except Exception as e:
 

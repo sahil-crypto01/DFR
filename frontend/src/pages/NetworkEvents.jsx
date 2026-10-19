@@ -4,21 +4,37 @@ import api from "../services/api";
 function NetworkEvents() {
   const [connections, setConnections] = useState([]);
 
-  const fetchConnections = async () => {
-    try {
-      const response = await api.get("/network-events");
-      setConnections(response.data);
-    } catch (error) {
-      console.error(error);
-    }
-  };
-
   useEffect(() => {
-    fetchConnections();
-    const interval = setInterval(fetchConnections, 5000);
+    let isMounted = true;
+    let timerId = null;
+    let isFetching = false;
 
-    return () => clearInterval(interval);
+    const fetchConnections = async () => {
+      if (isFetching) return;
+      isFetching = true;
+      try {
+        const response = await api.get("/network-events");
+        if (isMounted && Array.isArray(response.data)) {
+          setConnections(response.data);
+        }
+      } catch (error) {
+        console.error(error);
+      } finally {
+        isFetching = false;
+        if (isMounted) {
+          timerId = setTimeout(fetchConnections, 5000);
+        }
+      }
+    };
+
+    fetchConnections();
+
+    return () => {
+      isMounted = false;
+      if (timerId) clearTimeout(timerId);
+    };
   }, []);
+
 
   return (
     <div>
