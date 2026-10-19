@@ -64,94 +64,88 @@ function Dashboard() {
   });
 
   useEffect(() => {
+    let isMounted = true;
+    let timerId = null;
+    let isFetching = false;
 
-    loadDashboard();
-
-    const timer = setInterval(loadDashboard, 5000);
-
-    return () => clearInterval(timer);
-
-  }, []);
-
-  async function loadDashboard() {
-
-    try {
-
-      const res = await api.get("/dashboard-stats");
-
-      setStats(res.data);
-
-    } catch (err) {
-
-      console.log(err);
-
+    async function fetchStats() {
+      if (isFetching) return;
+      isFetching = true;
+      try {
+        const res = await api.get("/dashboard-stats");
+        if (isMounted && res.data) {
+          setStats(res.data);
+        }
+      } catch (err) {
+        console.error("Dashboard stats error:", err);
+      } finally {
+        isFetching = false;
+        if (isMounted) {
+          timerId = setTimeout(fetchStats, 5000);
+        }
+      }
     }
 
-  }
+    fetchStats();
+
+    return () => {
+      isMounted = false;
+      if (timerId) clearTimeout(timerId);
+    };
+  }, []);
 
   const barData = {
-
-    labels: ["Files", "System", "Network", "USB", "Logs"],
-
+    labels: ["Files", "Processes", "System", "Network", "USB", "Logs"],
     datasets: [{
-
       label: "Events",
-
       data: [
-  stats.file_events,
-  stats.process_events,
-  stats.system_events,
-  stats.network_events,
-  stats.usb_events,
-  stats.log_events,
-],
+        stats.file_events,
+        stats.process_events,
+        stats.system_events,
+        stats.network_events,
+        stats.usb_events,
+        stats.log_events,
+      ],
       backgroundColor: [
         "#2563eb",
+        "#0ea5e9",
         "#16a34a",
         "#ea580c",
         "#9333ea",
         "#dc2626",
       ]
-
     }]
-
   };
 
   const pieData = {
-
     labels: [
-  "Files",
-  "Processes",
-  "System",
-  "Network",
-  "USB",
-  "Logs",
-   ],
-
+      "Files",
+      "Processes",
+      "System",
+      "Network",
+      "USB",
+      "Logs",
+    ],
     datasets: [{
-
       data: [
-        [
-stats.file_events,
-stats.process_events,
-stats.system_events,
-stats.network_events,
-stats.usb_events,
-stats.log_events
-]
+        stats.file_events,
+        stats.process_events,
+        stats.system_events,
+        stats.network_events,
+        stats.usb_events,
+        stats.log_events,
       ],
-
       backgroundColor: [
         "#2563eb",
+        "#0ea5e9",
         "#16a34a",
         "#ea580c",
         "#9333ea",
         "#dc2626",
       ]
-
     }]
-
   };
+
 
   return (
 
@@ -190,11 +184,19 @@ Real-Time Evidence Collection, Monitoring and Investigation Dashboard
       <div className="stats-grid">
 
         <StatCard
-  title="Process Events"
-  value={stats.process_events}
-  icon={<FaMicrochip />}
-  color="#0ea5e9"
-/>
+          title="File Events"
+          value={stats.file_events}
+          icon={<FaFolder />}
+          color="#2563eb"
+        />
+
+        <StatCard
+          title="Process Events"
+          value={stats.process_events}
+          icon={<FaMicrochip />}
+          color="#0ea5e9"
+        />
+
 
         <StatCard
           title="System Events"

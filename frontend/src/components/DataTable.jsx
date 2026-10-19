@@ -5,6 +5,7 @@ function DataTable({
   columns,
   data,
   loading,
+  onRefresh,
 }) {
   return (
     <div className="table-container">
@@ -13,11 +14,12 @@ function DataTable({
 
         <h2>{title}</h2>
 
-        <button className="refresh-btn">
+        <button className="refresh-btn" onClick={onRefresh} type="button">
           🔄 Refresh
         </button>
 
       </div>
+
 
       {loading ? (
 

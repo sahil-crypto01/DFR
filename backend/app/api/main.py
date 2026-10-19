@@ -7,6 +7,7 @@ backend_dir = Path(__file__).resolve().parents[2]
 if str(backend_dir) not in sys.path:
     sys.path.insert(0, str(backend_dir))
 
+from datetime import datetime
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
@@ -90,54 +91,76 @@ def health_check():
     }
 
 
+def serialize_doc(doc):
+    if not doc:
+        return doc
+    doc["_id"] = str(doc["_id"])
+    for k, v in list(doc.items()):
+        if isinstance(v, datetime):
+            doc[k] = v.isoformat()
+    return doc
+
+
 @app.get("/file-events")
 def get_file_events():
-    data = list(file_events.find())
+    try:
+        data = list(file_events.find().sort([("timestamp", -1), ("_id", -1)]).limit(100))
+    except Exception:
+        return []
 
     for item in data:
-        item["_id"] = str(item["_id"])
+        serialize_doc(item)
+        if "event" not in item:
+            item["event"] = item.get("event_type", "UNKNOWN")
+        if "path" not in item:
+            item["path"] = item.get("file_path") or item.get("destination_path") or ""
 
     return data
 
 
 @app.get("/system-events")
 def get_system_events():
-    data = list(system_events.find())
-
-    for item in data:
-        item["_id"] = str(item["_id"])
-
-    return data
+    try:
+        data = list(system_events.find().sort([("timestamp", -1), ("_id", -1)]).limit(100))
+        for item in data:
+            serialize_doc(item)
+        return data
+    except Exception:
+        return []
 
 
 @app.get("/network-events")
 def get_network_events():
-    data = list(network_events.find())
-
-    for item in data:
-        item["_id"] = str(item["_id"])
-
-    return data
+    try:
+        data = list(network_events.find().sort([("timestamp", -1), ("_id", -1)]).limit(100))
+        for item in data:
+            serialize_doc(item)
+        return data
+    except Exception:
+        return []
 
 
 @app.get("/usb-events")
 def get_usb_events():
-    data = list(usb_events.find())
-
-    for item in data:
-        item["_id"] = str(item["_id"])
-
-    return data
+    try:
+        data = list(usb_events.find().sort([("timestamp", -1), ("_id", -1)]).limit(100))
+        for item in data:
+            serialize_doc(item)
+        return data
+    except Exception:
+        return []
 
 
 @app.get("/log-events")
 def get_log_events():
-    data = list(log_events.find())
+    try:
+        data = list(log_events.find().sort([("timestamp", -1), ("_id", -1)]).limit(100))
+        for item in data:
+            serialize_doc(item)
+        return data
+    except Exception:
+        return []
 
-    for item in data:
-        item["_id"] = str(item["_id"])
-
-    return data
 
 
 if __name__ == "__main__":
