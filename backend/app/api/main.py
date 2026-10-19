@@ -30,6 +30,7 @@ from app.api.users import router as users_router
 from app.api.process import router as process_router
 from app.api.network import router as network_router
 from app.api.case_management import router as case_router
+from app.api.agent import router as agent_router
 
 app = FastAPI(title="Digital Forensic Readiness API")
 
@@ -73,6 +74,7 @@ app.include_router(websocket_router)
 app.include_router(process_router)
 app.include_router(network_router)
 app.include_router(case_router)
+app.include_router(agent_router)
 
 @app.get("/")
 def home():
