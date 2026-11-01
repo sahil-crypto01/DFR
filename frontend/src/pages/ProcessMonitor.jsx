@@ -1,113 +1,114 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, useCallback, useRef } from "react";
 import api from "../services/api";
+import DataTable from "../components/DataTable";
+import { FaMicrochip, FaExclamationTriangle, FaCheckCircle, FaMemory } from "react-icons/fa";
 
 function ProcessMonitor() {
+  const [processes, setProcesses] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const isFetchingRef = useRef(false);
 
-    const [processes, setProcesses] = useState([]);
+  const fetchProcesses = useCallback(async () => {
+    if (isFetchingRef.current) return;
+    isFetchingRef.current = true;
+    try {
+      const res = await api.get("/process-events");
+      if (Array.isArray(res.data)) {
+        setProcesses(res.data);
+      }
+    } catch (err) {
+      console.error("Process fetch error:", err);
+    } finally {
+      isFetchingRef.current = false;
+      setLoading(false);
+    }
+  }, []);
 
-    useEffect(() => {
-        let isMounted = true;
-        let timerId = null;
-        let isFetching = false;
+  useEffect(() => {
+    let isMounted = true;
+    let timerId = null;
 
-        const fetchProcesses = async () => {
-            if (isFetching) return;
-            isFetching = true;
-            try {
-                const res = await api.get("/process-events");
-                if (isMounted && Array.isArray(res.data)) {
-                    setProcesses(res.data);
-                }
-            } catch (err) {
-                console.error("Process fetch error:", err);
-            } finally {
-                isFetching = false;
-                if (isMounted) {
-                    timerId = setTimeout(fetchProcesses, 5000);
-                }
-            }
-        };
+    const poll = async () => {
+      await fetchProcesses();
+      if (isMounted) {
+        timerId = setTimeout(poll, 4000);
+      }
+    };
 
-        fetchProcesses();
+    poll();
 
-        return () => {
-            isMounted = false;
-            if (timerId) clearTimeout(timerId);
-        };
-    }, []);
+    return () => {
+      isMounted = false;
+      if (timerId) clearTimeout(timerId);
+    };
+  }, [fetchProcesses]);
 
+  const highRiskCount = processes.filter((p) => (p.risk || "").toLowerCase() === "high").length;
+  const avgCpu = processes.length
+    ? (processes.reduce((acc, p) => acc + (parseFloat(p.cpu_usage) || 0), 0) / processes.length).toFixed(1)
+    : 0;
 
-    return (
+  const columns = [
+    "PID",
+    "Process Name",
+    "CPU Usage",
+    "Memory (MB)",
+    "Status",
+    "Risk",
+  ];
 
-        <div className="container mt-4">
+  const rows = processes.map((p) => ({
+    PID: p.pid ?? "-",
+    "Process Name": p.name || "Unknown",
+    "CPU Usage": p.cpu_usage !== undefined ? `${p.cpu_usage}%` : "-",
+    "Memory (MB)": p.memory_mb !== undefined ? `${p.memory_mb} MB` : "-",
+    Status: p.status || "RUNNING",
+    Risk: p.risk || "Low",
+  }));
 
-            <h2>Live Process Monitor</h2>
-
-            <table className="table table-bordered table-striped">
-
-                <thead>
-
-                    <tr>
-                        <th>PID</th>
-                        <th>Process</th>
-                        <th>CPU %</th>
-                        <th>Memory (MB)</th>
-                        <th>Status</th>
-                        <th>Risk</th>
-                    </tr>
-
-                </thead>
-
-                <tbody>
-
-                    {processes.map((p, index) => (
-
-                        <tr key={index}>
-
-                            <td>{p.pid}</td>
-
-                            <td>{p.name}</td>
-
-                            <td>{p.cpu_usage}</td>
-
-                            <td>{p.memory_mb}</td>
-
-                            <td>{p.status}</td>
-
-                            <td>
-
-                                {p.risk === "High" && (
-                                    <span className="badge bg-danger">
-                                        High
-                                    </span>
-                                )}
-
-                                {p.risk === "Medium" && (
-                                    <span className="badge bg-warning text-dark">
-                                        Medium
-                                    </span>
-                                )}
-
-                                {p.risk === "Low" && (
-                                    <span className="badge bg-success">
-                                        Low
-                                    </span>
-                                )}
-
-                            </td>
-
-                        </tr>
-
-                    ))}
-
-                </tbody>
-
-            </table>
-
+  return (
+    <div style={{ display: "flex", flexDirection: "column", gap: "20px" }}>
+      {/* Quick Process Telemetry Cards */}
+      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(200px, 1fr))", gap: "16px" }}>
+        <div className="soc-stat-card">
+          <div className="soc-stat-header">
+            <span className="soc-stat-label">Active Processes</span>
+            <div className="soc-stat-icon-box cyan"><FaMicrochip /></div>
+          </div>
+          <div className="soc-stat-value">{processes.length}</div>
+          <div className="soc-stat-footer">Host Process Table</div>
         </div>
 
-    );
+        <div className="soc-stat-card">
+          <div className="soc-stat-header">
+            <span className="soc-stat-label">High Risk Processes</span>
+            <div className="soc-stat-icon-box rose"><FaExclamationTriangle /></div>
+          </div>
+          <div className="soc-stat-value" style={{ color: highRiskCount > 0 ? "var(--sev-high)" : "var(--sev-low)" }}>
+            {highRiskCount}
+          </div>
+          <div className="soc-stat-footer">Heuristic Risk Flagged</div>
+        </div>
 
+        <div className="soc-stat-card">
+          <div className="soc-stat-header">
+            <span className="soc-stat-label">Mean CPU per Process</span>
+            <div className="soc-stat-icon-box amber"><FaMemory /></div>
+          </div>
+          <div className="soc-stat-value">{avgCpu}%</div>
+          <div className="soc-stat-footer">Resource Footprint</div>
+        </div>
+      </div>
+
+      <DataTable
+        title="⚡ Host Process Telemetry & Heuristics"
+        columns={columns}
+        data={rows}
+        loading={loading && processes.length === 0}
+        onRefresh={fetchProcesses}
+      />
+    </div>
+  );
 }
 
 export default ProcessMonitor;

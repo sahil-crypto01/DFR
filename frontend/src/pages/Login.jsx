@@ -1,6 +1,8 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
+import { FaShieldAlt, FaUser, FaLock, FaExclamationTriangle, FaSpinner } from "react-icons/fa";
 import api from "../services/api";
+import "../styles/login.css";
 
 function Login() {
   const navigate = useNavigate();
@@ -38,48 +40,87 @@ function Login() {
   };
 
   return (
-    <div className="login-container">
-      <form className="login-card" onSubmit={login}>
-        <h2>Digital Forensic Readiness</h2>
+    <div className="soc-login-container">
+      <div className="soc-login-card">
+        {/* Header */}
+        <div className="soc-login-header">
+          <div className="soc-login-logo">
+            <FaShieldAlt />
+          </div>
+          <div className="soc-login-title">DFRF COMMAND TERMINAL</div>
+          <div className="soc-login-subtitle">Digital Forensic Readiness Framework</div>
+          <div className="soc-login-badge">
+            SOC AUTHENTICATION GATEWAY
+          </div>
+        </div>
 
+        {/* Error notification */}
         {error && (
-          <div
-            style={{
-              background: "#fee2e2",
-              color: "#b91c1c",
-              padding: "10px",
-              borderRadius: "6px",
-              marginBottom: "15px",
-              fontSize: "13px",
-              lineHeight: "1.4",
-            }}
-          >
-            {error}
+          <div className="soc-login-error">
+            <FaExclamationTriangle />
+            <span>{error}</span>
           </div>
         )}
 
-        <input
-          type="text"
-          placeholder="Username"
-          value={username}
-          onChange={(e) => setUsername(e.target.value)}
-          disabled={loading}
-          required
-        />
+        {/* Login Form */}
+        <form className="soc-login-form" onSubmit={login}>
+          <div className="soc-form-group">
+            <label className="soc-form-label">Operator Identifier</label>
+            <div className="soc-input-wrapper">
+              <FaUser className="soc-input-icon" />
+              <input
+                type="text"
+                className="soc-input"
+                placeholder="Enter operator username"
+                value={username}
+                onChange={(e) => setUsername(e.target.value)}
+                disabled={loading}
+                required
+                autoComplete="username"
+              />
+            </div>
+          </div>
 
-        <input
-          type="password"
-          placeholder="Password"
-          value={password}
-          onChange={(e) => setPassword(e.target.value)}
-          disabled={loading}
-          required
-        />
+          <div className="soc-form-group">
+            <label className="soc-form-label">Security Credential</label>
+            <div className="soc-input-wrapper">
+              <FaLock className="soc-input-icon" />
+              <input
+                type="password"
+                className="soc-input"
+                placeholder="Enter password"
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                disabled={loading}
+                required
+                autoComplete="current-password"
+              />
+            </div>
+          </div>
 
-        <button type="submit" disabled={loading} style={{ cursor: loading ? "wait" : "pointer" }}>
-          {loading ? "Logging in..." : "Login"}
-        </button>
-      </form>
+          <button
+            type="submit"
+            className="soc-login-btn"
+            disabled={loading}
+          >
+            {loading ? (
+              <span style={{ display: "inline-flex", alignItems: "center", gap: "8px" }}>
+                <FaSpinner className="spin" /> Authenticating...
+              </span>
+            ) : (
+              "Initialize Session"
+            )}
+          </button>
+        </form>
+
+        {/* Security Notice Footer */}
+        <div className="soc-login-footer">
+          <span>RESTRICTED ACCESS SYSTEM</span>
+          <span style={{ color: "var(--text-dim)", fontSize: "10px" }}>
+            All activities, queries, and cryptographic hashes are audited.
+          </span>
+        </div>
+      </div>
     </div>
   );
 }

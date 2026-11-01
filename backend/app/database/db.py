@@ -29,10 +29,11 @@ if MONGODB_URI:
         "serverSelectionTimeoutMS": 5000,
         "connectTimeoutMS": 5000,
         "socketTimeoutMS": 5000,
-        "tlsAllowInvalidCertificates": True,
     }
     if ca_file:
         client_kwargs["tlsCAFile"] = ca_file
+    else:
+        client_kwargs["tlsAllowInvalidCertificates"] = True
 
     try:
         client = MongoClient(MONGODB_URI, **client_kwargs)

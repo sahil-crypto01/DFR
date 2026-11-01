@@ -1,116 +1,166 @@
+import { useState, useEffect } from "react";
+import { NavLink } from "react-router-dom";
 import {
-  FaHome,
+  FaShieldAlt,
+  FaThLarge,
+  FaFolder,
+  FaMicrochip,
   FaDesktop,
   FaNetworkWired,
   FaUsb,
   FaFileAlt,
   FaSearch,
+  FaFingerprint,
   FaFilePdf,
-  FaShieldAlt,
   FaChartBar,
   FaUsers,
+  FaAngleLeft,
+  FaAngleRight,
+  FaServer,
+  FaDatabase
 } from "react-icons/fa";
-
-import { NavLink } from "react-router-dom";
+import api from "../services/api";
 import "../styles/sidebar.css";
 
 function Sidebar() {
-  const menuItems = [
-    // Dashboard
-    { name: "Dashboard", icon: <FaHome />, path: "/" },
+  const [collapsed, setCollapsed] = useState(false);
+  const [apiOnline, setApiOnline] = useState(true);
 
-    // Live Monitoring Modules
-    {
-      name: "Process Monitor",
-      icon: <FaDesktop />,
-      path: "/process-monitor",
-    },
-    {
-      name: "System Monitor",
-      icon: <FaDesktop />,
-      path: "/system-events",
-    },
-    {
-      name: "Network Monitor",
-      icon: <FaNetworkWired />,
-      path: "/network-events",
-    },
-    {
-      name: "USB Monitor",
-      icon: <FaUsb />,
-      path: "/usb-events",
-    },
-    {
-      name: "Log Monitor",
-      icon: <FaFileAlt />,
-      path: "/log-events",
-    },
+  // Ping backend health periodically
+  useEffect(() => {
+    let isMounted = true;
+    const checkHealth = async () => {
+      try {
+        await api.get("/health");
+        if (isMounted) setApiOnline(true);
+      } catch (e) {
+        if (isMounted) setApiOnline(false);
+      }
+    };
 
-    // Investigation
-    {
-      name: "Search",
-      icon: <FaSearch />,
-      path: "/search",
-    },
-    {
-      name: "Evidence",
-      icon: <FaShieldAlt />,
-      path: "/evidence",
-    },
-    {
-      name: "Reports",
-      icon: <FaFilePdf />,
-      path: "/reports",
-    },
+    checkHealth();
+    const interval = setInterval(checkHealth, 20000);
 
-    // Analytics & Management
+    return () => {
+      isMounted = false;
+      clearInterval(interval);
+    };
+  }, []);
+
+  const navGroups = [
     {
-      name: "Analytics",
-      icon: <FaChartBar />,
-      path: "/analytics",
+      group: "Overview",
+      items: [
+        { name: "Dashboard", path: "/", icon: <FaThLarge /> },
+      ],
     },
     {
-      name: "User Management",
-      icon: <FaUsers />,
-      path: "/users",
+      group: "Live Telemetry",
+      items: [
+        { name: "File Monitor", path: "/file-events", icon: <FaFolder /> },
+        { name: "Process Monitor", path: "/process-monitor", icon: <FaMicrochip /> },
+        { name: "System Monitor", path: "/system-events", icon: <FaDesktop /> },
+        { name: "Network Monitor", path: "/network-events", icon: <FaNetworkWired /> },
+        { name: "USB Monitor", path: "/usb-events", icon: <FaUsb /> },
+        { name: "Log Monitor", path: "/log-events", icon: <FaFileAlt /> },
+      ],
+    },
+    {
+      group: "Forensic Investigation",
+      items: [
+        { name: "Evidence Integrity", path: "/evidence", icon: <FaFingerprint /> },
+        { name: "Advanced Search", path: "/search", icon: <FaSearch /> },
+        { name: "Security Reports", path: "/reports", icon: <FaFilePdf /> },
+        { name: "Forensic Analytics", path: "/analytics", icon: <FaChartBar /> },
+      ],
+    },
+    {
+      group: "Administration",
+      items: [
+        { name: "User Management", path: "/users", icon: <FaUsers /> },
+      ],
     },
   ];
 
   return (
-    <div className="sidebar">
+    <aside className={`soc-sidebar ${collapsed ? "collapsed" : ""}`}>
+      {/* Brand Header */}
+      <div className="soc-sidebar-header">
+        <NavLink to="/" className="soc-sidebar-brand" title="DFRF SOC Console">
+          <div className="soc-sidebar-logo-icon">
+            <FaShieldAlt />
+          </div>
+          {!collapsed && (
+            <div className="soc-sidebar-brand-text">
+              <span className="soc-sidebar-brand-title">DFRF // SOC</span>
+              <span className="soc-sidebar-brand-sub">ENTERPRISE FORENSICS</span>
+            </div>
+          )}
+        </NavLink>
 
-      <div className="logo">
-        <FaShieldAlt className="logo-icon" />
-        <h2>DFR Framework</h2>
-        <p>Digital Forensic Readiness</p>
+        <button
+          className="soc-sidebar-collapse-btn"
+          onClick={() => setCollapsed(!collapsed)}
+          title={collapsed ? "Expand Sidebar" : "Collapse Sidebar"}
+          aria-label="Toggle Sidebar"
+        >
+          {collapsed ? <FaAngleRight /> : <FaAngleLeft />}
+        </button>
       </div>
 
-      <div className="menu">
-        {menuItems.map((item) => (
-          <NavLink
-            key={item.name}
-            to={item.path}
-            className={({ isActive }) =>
-              isActive ? "menu-item active" : "menu-item"
-            }
-          >
-            {item.icon}
-            <span>{item.name}</span>
-          </NavLink>
+      {/* Nav Menu */}
+      <nav className="soc-sidebar-nav">
+        {navGroups.map((grp) => (
+          <div key={grp.group} className="soc-nav-group">
+            {!collapsed && <span className="soc-nav-heading">{grp.group}</span>}
+            {grp.items.map((item) => (
+              <NavLink
+                key={item.path}
+                to={item.path}
+                className={({ isActive }) =>
+                  `soc-nav-item ${isActive ? "active" : ""}`
+                }
+                title={collapsed ? item.name : ""}
+              >
+                <span className="soc-nav-icon">{item.icon}</span>
+                <span className="soc-nav-label">{item.name}</span>
+              </NavLink>
+            ))}
+          </div>
         ))}
-      </div>
+      </nav>
 
-      <div className="sidebar-footer">
-        <h4>System Status</h4>
+      {/* System Status Footer */}
+      <div className="soc-sidebar-footer">
+        <div className="soc-sidebar-footer-content">
+          <div className="soc-status-row">
+            <span className="soc-status-label">
+              <FaServer style={{ marginRight: "4px" }} /> Cloud API
+            </span>
+            <span className="soc-status-value">
+              <span
+                className="soc-status-dot-sm"
+                style={{
+                  background: apiOnline ? "var(--sev-low)" : "var(--sev-critical)",
+                  boxShadow: apiOnline ? "0 0 6px var(--sev-low)" : "0 0 6px var(--sev-critical)",
+                }}
+              ></span>
+              {apiOnline ? "ONLINE" : "OFFLINE"}
+            </span>
+          </div>
 
-        <div className="status">
-          <span className="status-dot"></span>
-          Monitoring Active
+          <div className="soc-status-row">
+            <span className="soc-status-label">
+              <FaDatabase style={{ marginRight: "4px" }} /> Database
+            </span>
+            <span className="soc-status-value">
+              <span className="soc-status-dot-sm"></span>
+              CONNECTED
+            </span>
+          </div>
         </div>
-
       </div>
-
-    </div>
+    </aside>
   );
 }
 

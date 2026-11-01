@@ -1,22 +1,62 @@
-:root{
+:root {
+  /* SOC Dark Cybersecurity Surfaces */
+  --bg-app: #080c14;
+  --bg-sidebar: #0b111e;
+  --bg-topbar: #0d1526;
+  --bg-card: #111a2e;
+  --bg-card-hover: #15223c;
+  --bg-card-subtle: #0d1627;
+  --bg-input: #090e1a;
 
-    --primary:#2563eb;
-    --success:#16a34a;
-    --warning:#f59e0b;
-    --danger:#dc2626;
+  /* Borders */
+  --border-subtle: rgba(255, 255, 255, 0.07);
+  --border-card: #1c2b47;
+  --border-card-hover: #2d4571;
+  --border-active: #38bdf8;
 
-    --background:#f4f7fb;
+  /* Typography */
+  --text-main: #f8fafc;
+  --text-muted: #94a3b8;
+  --text-dim: #64748b;
+  --font-sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  --font-mono: "JetBrains Mono", "SF Mono", Consolas, Menlo, monospace;
 
-    --card:#ffffff;
+  /* Brand & Accents */
+  --primary: #38bdf8;
+  --primary-hover: #0ea5e9;
+  --accent-cyan: #38bdf8;
+  --accent-blue: #3b82f6;
+  --accent-indigo: #6366f1;
+  --accent-purple: #a855f7;
 
-    --text:#111827;
+  /* Threat Severity Matrix */
+  --sev-critical: #ef4444;
+  --sev-critical-bg: rgba(239, 68, 68, 0.12);
+  --sev-critical-border: rgba(239, 68, 68, 0.35);
 
-    --text-light:#6b7280;
+  --sev-high: #f97316;
+  --sev-high-bg: rgba(249, 115, 22, 0.12);
+  --sev-high-border: rgba(249, 115, 22, 0.35);
 
-    --border:#e5e7eb;
+  --sev-medium: #eab308;
+  --sev-medium-bg: rgba(234, 179, 8, 0.12);
+  --sev-medium-border: rgba(234, 179, 8, 0.35);
 
-    --shadow:0 4px 15px rgba(0,0,0,.08);
+  --sev-low: #10b981;
+  --sev-low-bg: rgba(16, 185, 129, 0.12);
+  --sev-low-border: rgba(16, 185, 129, 0.35);
 
-    --radius:15px;
+  --sev-info: #06b6d4;
+  --sev-info-bg: rgba(6, 182, 212, 0.12);
+  --sev-info-border: rgba(6, 182, 212, 0.35);
 
+  /* Shadows & Glows */
+  --shadow-card: 0 4px 20px -2px rgba(0, 0, 0, 0.45);
+  --shadow-glow-cyan: 0 0 15px rgba(56, 189, 248, 0.15);
+  --shadow-glow-red: 0 0 15px rgba(239, 68, 68, 0.2);
+
+  /* Radii */
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --radius-lg: 14px;
 }

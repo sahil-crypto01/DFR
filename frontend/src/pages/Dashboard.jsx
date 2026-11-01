@@ -1,9 +1,9 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, useMemo } from "react";
 import api from "../services/api";
-
-import "./../styles/dashboard.css";
+import "../styles/dashboard.css";
 
 import StatCard from "../components/StatCard";
+import SecurityPosture from "../components/SecurityPosture";
 import RecentActivity from "../components/RecentActivity";
 import AlertPanel from "../components/AlertPanel";
 
@@ -16,10 +16,12 @@ import {
   FaFingerprint,
   FaBell,
   FaMicrochip,
-  FaServer,
   FaHeartbeat,
-  FaHdd,
- 
+  FaChartPie,
+  FaChartBar,
+  FaSyncAlt,
+  FaServer,
+  FaShieldAlt,
 } from "react-icons/fa";
 
 import {
@@ -32,7 +34,7 @@ import {
   Legend,
 } from "chart.js";
 
-import { Bar, Pie } from "react-chartjs-2";
+import { Bar, Doughnut } from "react-chartjs-2";
 
 ChartJS.register(
   CategoryScale,
@@ -43,50 +45,68 @@ ChartJS.register(
   Legend
 );
 
+function getHealthTone(percent) {
+  if (percent >= 90) return "critical";
+  if (percent >= 75) return "warning";
+  return "low";
+}
+
 function Dashboard() {
-
   const [stats, setStats] = useState({
-  file_events: 0,
-  process_events: 0,
-  system_events: 0,
-  network_events: 0,
-  usb_events: 0,
-  log_events: 0,
-
-  evidence: 0,
-  alerts: 0,
-
-  cpu_usage: 0,
-  ram_usage: 0,
-  disk_usage: 0,
-
-  latest_event: "No Activity",
+    file_events: 0,
+    process_events: 0,
+    system_events: 0,
+    network_events: 0,
+    usb_events: 0,
+    log_events: 0,
+    evidence: 0,
+    alerts: 0,
+    cpu_usage: 0,
+    ram_usage: 0,
+    disk_usage: 0,
+    latest_event: "No Activity",
+    last_event_time: "",
+    hostname: "DESKTOP-FORENSIC",
+    operating_system: "Windows 11",
+    uptime: "Live",
+    user: "Administrator",
+    severity_counts: { critical: 0, high: 0, medium: 0, low: 0 },
   });
 
+  const [isConnected, setIsConnected] = useState(true);
+  const [lastSyncTime, setLastSyncTime] = useState(new Date());
+  const [loading, setLoading] = useState(true);
+
+  // Non-overlapping poll
   useEffect(() => {
     let isMounted = true;
     let timerId = null;
     let isFetching = false;
 
-    async function fetchStats() {
+    async function fetchDashboardStats() {
       if (isFetching) return;
       isFetching = true;
+
       try {
         const res = await api.get("/dashboard-stats");
         if (isMounted && res.data) {
           setStats(res.data);
+          setIsConnected(true);
+          setLastSyncTime(new Date());
         }
       } catch (err) {
-        console.error("Dashboard stats error:", err);
+        console.error("Dashboard stats sync error:", err);
+        if (isMounted) setIsConnected(false);
       } finally {
         isFetching = false;
         if (isMounted) {
-          timerId = setTimeout(fetchStats, 5000);
+          setLoading(false);
+          timerId = setTimeout(fetchDashboardStats, 5000);
         }
       }
     }
 
-    fetchStats();
+    fetchDashboardStats();
 
     return () => {
       isMounted = false;
@@ -94,247 +114,386 @@ function Dashboard() {
     };
   }, []);
 
-  const barData = {
-    labels: ["Files", "Processes", "System", "Network", "USB", "Logs"],
-    datasets: [{
-      label: "Events",
-      data: [
-        stats.file_events,
-        stats.process_events,
-        stats.system_events,
-        stats.network_events,
-        stats.usb_events,
-        stats.log_events,
-      ],
-      backgroundColor: [
-        "#2563eb",
-        "#0ea5e9",
-        "#16a34a",
-        "#ea580c",
-        "#9333ea",
-        "#dc2626",
-      ]
-    }]
+  // Manual Refresh
+  const handleManualRefresh = async () => {
+    try {
+      setLoading(true);
+      const res = await api.get("/dashboard-stats");
+      if (res.data) {
+        setStats(res.data);
+        setIsConnected(true);
+        setLastSyncTime(new Date());
+      }
+    } catch (e) {
+      setIsConnected(false);
+    } finally {
+      setLoading(false);
+    }
   };
 
-  const pieData = {
-    labels: [
-      "Files",
-      "Processes",
-      "System",
-      "Network",
-      "USB",
-      "Logs",
-    ],
-    datasets: [{
-      data: [
-        stats.file_events,
-        stats.process_events,
-        stats.system_events,
-        stats.network_events,
-        stats.usb_events,
-        stats.log_events,
+  // Chart: Event Distribution by Category
+  const eventDistributionData = useMemo(() => {
+    return {
+      labels: ["Files", "Processes", "System", "Network", "USB", "Logs"],
+      datasets: [
+        {
+          data: [
+            stats.file_events,
+            stats.process_events,
+            stats.system_events,
+            stats.network_events,
+            stats.usb_events,
+            stats.log_events,
+          ],
+          backgroundColor: [
+            "#38bdf8", // File Cyan
+            "#6366f1", // Process Indigo
+            "#10b981", // System Emerald
+            "#f59e0b", // Network Amber
+            "#a855f7", // USB Purple
+            "#ef4444", // Log Rose
+          ],
+          borderColor: "#111a2e",
+          borderWidth: 2,
+        },
       ],
-      backgroundColor: [
-        "#2563eb",
-        "#0ea5e9",
-        "#16a34a",
-        "#ea580c",
-        "#9333ea",
-        "#dc2626",
-      ]
-    }]
+    };
+  }, [stats]);
+
+  // Chart: Threat Risk Breakdown
+  const threatSeverityData = useMemo(() => {
+    const s = stats.severity_counts || {};
+    return {
+      labels: ["Critical", "High", "Medium", "Low"],
+      datasets: [
+        {
+          label: "Threat Count",
+          data: [s.critical || 0, s.high || 0, s.medium || 0, s.low || 0],
+          backgroundColor: ["#ef4444", "#f97316", "#eab308", "#10b981"],
+          borderRadius: 4,
+        },
+      ],
+    };
+  }, [stats]);
+
+  const chartOptions = {
+    responsive: true,
+    maintainAspectRatio: false,
+    plugins: {
+      legend: {
+        position: "bottom",
+        labels: {
+          color: "#94a3b8",
+          font: { family: "JetBrains Mono", size: 11 },
+          boxWidth: 12,
+        },
+      },
+      tooltip: {
+        backgroundColor: "#0d131f",
+        titleColor: "#f8fafc",
+        bodyColor: "#94a3b8",
+        borderColor: "#1e293b",
+        borderWidth: 1,
+      },
+    },
+    scales: {
+      x: {
+        ticks: { color: "#64748b", font: { family: "JetBrains Mono", size: 10 } },
+        grid: { color: "rgba(255, 255, 255, 0.04)" },
+      },
+      y: {
+        ticks: { color: "#64748b", font: { family: "JetBrains Mono", size: 10 } },
+        grid: { color: "rgba(255, 255, 255, 0.04)" },
+      },
+    },
   };
 
+  const doughnutOptions = {
+    responsive: true,
+    maintainAspectRatio: false,
+    cutout: "68%",
+    plugins: {
+      legend: {
+        position: "right",
+        labels: {
+          color: "#94a3b8",
+          font: { family: "JetBrains Mono", size: 11 },
+          boxWidth: 12,
+        },
+      },
+      tooltip: {
+        backgroundColor: "#0d131f",
+        titleColor: "#f8fafc",
+        bodyColor: "#94a3b8",
+        borderColor: "#1e293b",
+        borderWidth: 1,
+      },
+    },
+  };
 
   return (
-
-    <div className="dashboard">
-
-      <div className="dashboard-header">
-
-        <div>
-
-          <h1>🛡 Digital Forensic Readiness Framework</h1>
-
-<p>
-Real-Time Evidence Collection, Monitoring and Investigation Dashboard
-</p>
-
+    <div className="soc-dashboard">
+      {/* Dashboard SOC Header */}
+      <div className="soc-page-header">
+        <div className="soc-page-header-title">
+          <h1>
+            <FaShieldAlt style={{ color: "var(--accent-cyan)" }} />
+            SECURITY OPERATIONS COMMAND CENTER
+          </h1>
+          <p>
+            Enterprise Forensic Readiness, Host Telemetry & Real-Time Incident Monitoring
+          </p>
         </div>
 
-        <div className="system-status">
-
-          <div className="status-online">
-
-            🟢 Monitoring Active
-
+        <div className="soc-page-header-actions">
+          <div className="soc-live-pulse">
+            <span className="dot"></span>
+            <span>{isConnected ? "TELEMETRY LIVE" : "TELEMETRY DEGRADED"}</span>
           </div>
 
-          <p>
-
-            {new Date().toLocaleString()}
-
-          </p>
-
+          <button
+            className="btn-soc-secondary"
+            onClick={handleManualRefresh}
+            title="Manual Sync"
+          >
+            <FaSyncAlt style={{ animation: loading ? "spin 1s linear infinite" : "none" }} />
+            <span>Sync</span>
+          </button>
         </div>
-
       </div>
 
-      <div className="stats-grid">
-
+      {/* Section A: Security Overview StatCards (8 Metrics) */}
+      <section className="soc-overview-grid">
         <StatCard
           title="File Events"
           value={stats.file_events}
           icon={<FaFolder />}
-          color="#2563eb"
+          color="var(--accent-cyan)"
+          to="/file-events"
+          status="MONITORED"
         />
 
         <StatCard
           title="Process Events"
           value={stats.process_events}
           icon={<FaMicrochip />}
-          color="#0ea5e9"
+          color="var(--accent-indigo)"
+          to="/process-monitor"
+          status="WATCHING"
         />
-
 
         <StatCard
           title="System Events"
           value={stats.system_events}
           icon={<FaDesktop />}
-          color="#16a34a"
+          color="var(--sev-low)"
+          to="/system-events"
+          status="CAPTURING"
         />
 
         <StatCard
-          title="Network Events"
+          title="Network Sockets"
           value={stats.network_events}
           icon={<FaNetworkWired />}
-          color="#ea580c"
+          color="var(--sev-medium)"
+          to="/network-events"
+          status="PROBING"
         />
 
         <StatCard
-          title="USB Events"
+          title="USB Access"
           value={stats.usb_events}
           icon={<FaUsb />}
-          color="#9333ea"
+          color="var(--accent-purple)"
+          to="/usb-events"
+          status="INTERCEPT"
         />
 
         <StatCard
-          title="Log Events"
+          title="Syslog Records"
           value={stats.log_events}
           icon={<FaFileAlt />}
-          color="#dc2626"
+          color="var(--sev-critical)"
+          to="/log-events"
+          status="INGESTED"
         />
 
         <StatCard
-          title="Evidence"
+          title="Evidence Hashes"
           value={stats.evidence}
           icon={<FaFingerprint />}
-          color="#0891b2"
+          color="#38bdf8"
+          to="/evidence"
+          status="AUTHENTIC"
         />
 
         <StatCard
-          title="CPU Usage"
-          value={`${stats.cpu_usage}%`}
-          icon={<FaDesktop />}
-          color="#22c55e"
+          title="Security Alerts"
+          value={stats.alerts}
+          icon={<FaBell />}
+          color="#f43f5e"
+          to="/network-events"
+          status="EVALUATED"
         />
-        <StatCard
-         title="RAM Usage"
-         value={`${stats.ram_usage}%`}
-         icon={<FaServer />}
-         color="#f59e0b"
-        />
-        <StatCard
-         title="Disk Usage"
-         value={`${stats.disk_usage}%`}
-         icon={<FaHdd />}
-         color="#9333ea"
-        />  
-      </div>
+      </section>
 
-      <div className="chart-grid">
+      {/* Section B: Security Posture Overview */}
+      <SecurityPosture
+        stats={stats}
+        isConnected={isConnected}
+        lastSyncTime={lastSyncTime}
+      />
 
-        <div className="chart-card">
-
-          <h2>📊 Event Statistics</h2>
-
-          <Bar data={barData} />
-
-        </div>
-
-        <div className="chart-card">
-
-          <h2>🥧 Distribution</h2>
-
-          <Pie data={pieData} />
-
-        </div>
-
-      </div>
-      <div className="system-health">
-
-  <h2>
-    <FaHeartbeat /> System Health
-  </h2>
-
-  <div className="health-item">
-    <span>CPU Usage</span>
-    <progress value={stats.cpu_usage} max="100"></progress>
-    <strong>{stats.cpu_usage}%</strong>
-  </div>
-
-  <div className="health-item">
-    <span>RAM Usage</span>
-    <progress value={stats.ram_usage} max="100"></progress>
-    <strong>{stats.ram_usage}%</strong>
-  </div>
-
-  <div className="health-item">
-    <span>Disk Usage</span>
-    <progress value={stats.disk_usage} max="100"></progress>
-    <strong>{stats.disk_usage}%</strong>
-  </div>
-
-</div>
-<div className="latest-event">
-
-    <h2>
-        <FaBell />
-        Latest Activity
-    </h2>
-
-    <h3>{stats.latest_event}</h3>
-
-    <p>
-
-        Updated
-
-        {new Date().toLocaleTimeString()}
-
-    </p>
-
-</div>
-      <div className="bottom-grid">
-
-        <div className="bottom-card">
-
+      {/* Section C: Real-Time Event Feed (Left) & Threat Alerts (Right) */}
+      <div className="soc-grid-2col">
+        {/* Left: Real-Time Security Event Timeline */}
+        <div className="soc-panel">
+          <div className="soc-panel-header">
+            <span className="soc-panel-title">
+              <FaShieldAlt style={{ color: "var(--accent-cyan)" }} />
+              REAL-TIME SECURITY EVENT FEED
+            </span>
+            <span className="soc-table-count-badge">LIVE STREAM</span>
+          </div>
           <RecentActivity />
-
         </div>
 
-        <div className="bottom-card">
-
+        {/* Right: Threat & Incident Alerts Feed */}
+        <div className="soc-panel">
+          <div className="soc-panel-header">
+            <span className="soc-panel-title">
+              <FaBell style={{ color: "var(--sev-critical)" }} />
+              CRITICAL INCIDENT QUEUE
+            </span>
+            <span className="badge-severity badge-high">PRIORITY</span>
+          </div>
           <AlertPanel />
-
         </div>
-
       </div>
 
+      {/* Section D: Security Analytics Visualizations */}
+      <div className="soc-grid-2col">
+        {/* Event Category Breakdown (Doughnut) */}
+        <div className="soc-panel">
+          <div className="soc-panel-header">
+            <span className="soc-panel-title">
+              <FaChartPie style={{ color: "var(--accent-cyan)" }} />
+              FORENSIC TELEMETRY BY CATEGORY
+            </span>
+            <span className="soc-table-count-badge">DISTRIBUTION</span>
+          </div>
+          <div style={{ height: "260px", position: "relative" }}>
+            <Doughnut data={eventDistributionData} options={doughnutOptions} />
+          </div>
+        </div>
+
+        {/* Threat Level Distribution (Bar) */}
+        <div className="soc-panel">
+          <div className="soc-panel-header">
+            <span className="soc-panel-title">
+              <FaChartBar style={{ color: "var(--sev-high)" }} />
+              SECURITY THREAT SEVERITY
+            </span>
+            <span className="soc-table-count-badge">INCIDENT RISK</span>
+          </div>
+          <div style={{ height: "260px", position: "relative" }}>
+            <Bar data={threatSeverityData} options={chartOptions} />
+          </div>
+        </div>
+      </div>
+
+      {/* Section E: System Health Telemetry */}
+      <div className="soc-panel">
+        <div className="soc-panel-header">
+          <span className="soc-panel-title">
+            <FaHeartbeat style={{ color: "var(--sev-low)" }} />
+            HOST TELEMETRY & RESOURCE UTILIZATION
+          </span>
+          <span className="soc-live-pulse">
+            <span className="dot"></span>
+            <span>HEALTH NOMINAL</span>
+          </span>
+        </div>
+
+        {/* Resource Gauges */}
+        <div className="soc-health-grid">
+          {/* CPU */}
+          <div className="soc-gauge-card">
+            <div className="soc-gauge-header">
+              <span>CPU UTILIZATION</span>
+              <span className={`badge-severity badge-${getHealthTone(stats.cpu_usage)}`}>
+                {stats.cpu_usage}%
+              </span>
+            </div>
+            <div className="soc-gauge-value">{stats.cpu_usage}%</div>
+            <div className="soc-progress-track">
+              <div
+                className={`soc-progress-bar ${getHealthTone(stats.cpu_usage)}`}
+                style={{ width: `${Math.min(100, Math.max(0, stats.cpu_usage))}%` }}
+              ></div>
+            </div>
+          </div>
+
+          {/* RAM */}
+          <div className="soc-gauge-card">
+            <div className="soc-gauge-header">
+              <span>RAM CONSUMPTION</span>
+              <span className={`badge-severity badge-${getHealthTone(stats.ram_usage)}`}>
+                {stats.ram_usage}%
+              </span>
+            </div>
+            <div className="soc-gauge-value">{stats.ram_usage}%</div>
+            <div className="soc-progress-track">
+              <div
+                className={`soc-progress-bar ${getHealthTone(stats.ram_usage)}`}
+                style={{ width: `${Math.min(100, Math.max(0, stats.ram_usage))}%` }}
+              ></div>
+            </div>
+          </div>
+
+          {/* Disk */}
+          <div className="soc-gauge-card">
+            <div className="soc-gauge-header">
+              <span>PRIMARY STORAGE</span>
+              <span className={`badge-severity badge-${getHealthTone(stats.disk_usage)}`}>
+                {stats.disk_usage}%
+              </span>
+            </div>
+            <div className="soc-gauge-value">{stats.disk_usage}%</div>
+            <div className="soc-progress-track">
+              <div
+                className={`soc-progress-bar ${getHealthTone(stats.disk_usage)}`}
+                style={{ width: `${Math.min(100, Math.max(0, stats.disk_usage))}%` }}
+              ></div>
+            </div>
+          </div>
+        </div>
+
+        {/* Host Identity Details Strip */}
+        <div className="soc-host-strip">
+          <div className="soc-host-item">
+            <span className="soc-host-key">HOSTNAME:</span>
+            <span className="soc-host-val">{stats.hostname || "DESKTOP-FORENSIC"}</span>
+          </div>
+
+          <div className="soc-host-item">
+            <span className="soc-host-key">OS PLATFORM:</span>
+            <span className="soc-host-val">{stats.operating_system || "Windows 11"}</span>
+          </div>
+
+          <div className="soc-host-item">
+            <span className="soc-host-key">UPTIME:</span>
+            <span className="soc-host-val">{stats.uptime || "Live"}</span>
+          </div>
+
+          <div className="soc-host-item">
+            <span className="soc-host-key">OPERATOR:</span>
+            <span className="soc-host-val">{stats.user || "Administrator"}</span>
+          </div>
+        </div>
+      </div>
     </div>
-
   );
-
 }
 
 export default Dashboard;

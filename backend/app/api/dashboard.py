@@ -18,31 +18,71 @@ router = APIRouter()
 @router.get("/dashboard-stats")
 def dashboard_stats():
 
-    # Event Counts
-    file_count = file_events.count_documents({})
-    process_count = process_events.count_documents({})
-    system_count = system_events.count_documents({})
-    network_count = network_events.count_documents({})
-    usb_count = usb_events.count_documents({})
-    log_count = log_events.count_documents({})
-    evidence_count = evidence_hashes.count_documents({})
+    # Event Counts (with safe fallbacks)
+    try:
+        file_count = file_events.count_documents({})
+    except Exception:
+        file_count = 0
+
+    try:
+        process_count = process_events.count_documents({})
+    except Exception:
+        process_count = 0
+
+    try:
+        system_count = system_events.count_documents({})
+    except Exception:
+        system_count = 0
+
+    try:
+        network_count = network_events.count_documents({})
+    except Exception:
+        network_count = 0
+
+    try:
+        usb_count = usb_events.count_documents({})
+    except Exception:
+        usb_count = 0
+
+    try:
+        log_count = log_events.count_documents({})
+    except Exception:
+        log_count = 0
+
+    try:
+        evidence_count = evidence_hashes.count_documents({})
+    except Exception:
+        evidence_count = 0
 
     # Latest System Information
-    latest_system = system_events.find_one(
-        sort=[("timestamp", -1), ("_id", -1)]
-    )
+    latest_system = None
+    try:
+        latest_system = system_events.find_one(
+            sort=[("timestamp", -1), ("_id", -1)]
+        )
+    except Exception:
+        pass
 
     cpu = latest_system.get("cpu_usage", 0) if latest_system else 0
     ram = latest_system.get("ram_usage", 0) if latest_system else 0
     disk = latest_system.get("disk_usage", 0) if latest_system else 0
 
     # Latest Event: check both file_events and usb_events
-    latest_file = file_events.find_one(
-        sort=[("timestamp", -1), ("_id", -1)]
-    )
-    latest_usb = usb_events.find_one(
-        sort=[("timestamp", -1), ("_id", -1)]
-    )
+    latest_file = None
+    latest_usb = None
+    try:
+        latest_file = file_events.find_one(
+            sort=[("timestamp", -1), ("_id", -1)]
+        )
+    except Exception:
+        pass
+
+    try:
+        latest_usb = usb_events.find_one(
+            sort=[("timestamp", -1), ("_id", -1)]
+        )
+    except Exception:
+        pass
 
     candidates = []
     if latest_file:
@@ -66,8 +106,45 @@ def dashboard_stats():
     if candidates:
         candidates.sort(key=_ts_key, reverse=True)
         latest_event = candidates[0][1]
+        c_ts = candidates[0][0]
+        last_event_time = c_ts.isoformat() if isinstance(c_ts, datetime) else str(c_ts or "")
     else:
         latest_event = "No Recent Activity"
+        last_event_time = ""
+
+    # Calculate real threat severity counts from forensic events
+    crit_count = 0
+    try:
+        crit_count += system_events.count_documents({"risk": {"$in": ["Critical", "CRITICAL", "critical"]}})
+    except Exception:
+        pass
+
+    high_count = usb_count
+    try:
+        high_count += network_events.count_documents({"risk": {"$in": ["High", "HIGH", "high"]}})
+        high_count += process_events.count_documents({"risk": {"$in": ["High", "HIGH", "high"]}})
+    except Exception:
+        pass
+
+    med_count = 0
+    try:
+        med_count += network_events.count_documents({"risk": {"$in": ["Medium", "MEDIUM", "medium"]}})
+        med_count += process_events.count_documents({"risk": {"$in": ["Medium", "MEDIUM", "medium"]}})
+    except Exception:
+        pass
+
+    low_count = 0
+    try:
+        low_count += network_events.count_documents({"risk": {"$in": ["Low", "LOW", "low"]}})
+        low_count += process_events.count_documents({"risk": {"$in": ["Low", "LOW", "low"]}})
+    except Exception:
+        pass
+
+    hostname = latest_system.get("hostname", "Unknown") if latest_system else "Unknown"
+    operating_system = latest_system.get("operating_system") or latest_system.get("os", "Unknown") if latest_system else "Unknown"
+    uptime = str(latest_system.get("uptime", "Unknown")) if latest_system else "Unknown"
+    boot_time = str(latest_system.get("boot_time", "")) if latest_system else ""
+    user = latest_system.get("username") or latest_system.get("user", "System") if latest_system else "System"
 
     return {
         "file_events": file_count,
@@ -82,4 +159,16 @@ def dashboard_stats():
         "ram_usage": ram,
         "disk_usage": disk,
         "latest_event": latest_event,
+        "last_event_time": last_event_time,
+        "hostname": hostname,
+        "operating_system": operating_system,
+        "uptime": uptime,
+        "boot_time": boot_time,
+        "user": user,
+        "severity_counts": {
+            "critical": crit_count,
+            "high": high_count,
+            "medium": med_count,
+            "low": low_count,
+        },
     }

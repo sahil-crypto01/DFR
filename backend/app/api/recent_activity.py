@@ -114,12 +114,29 @@ def get_collection_events(collection, category, extract_fn, limit=10):
         else:
             action = category.upper()
 
+        # Determine realistic severity from event risk/action
+        raw_risk = str(event.get("risk") or event.get("severity") or "").capitalize()
+        if raw_risk in ("Critical", "High", "Medium", "Low"):
+            severity = raw_risk
+        elif category == "File":
+            severity = "High" if action in ("DELETED", "DELETE") else ("Medium" if action in ("MOVED", "MOVE") else "Low")
+        elif category == "USB":
+            severity = "High"
+        elif category == "Network":
+            severity = "Medium"
+        elif category == "Log":
+            severity = "Low"
+        else:
+            severity = "Low"
+
         data.append(
             {
                 "id": eid,
                 "type": category,
                 "event": action,
                 "message": extract_fn(event),
+                "severity": severity,
+                "source": event.get("source") or event.get("hostname") or "agent",
                 "file_path": event.get("file_path") or event.get("destination_path") or event.get("path"),
                 "sha256": event.get("sha256"),
                 "timestamp": format_timestamp(event.get("timestamp") or event.get("received_at")),
@@ -134,11 +151,11 @@ def get_collection_events(collection, category, extract_fn, limit=10):
 def recent_activity():
     activity = []
 
-    activity.extend(get_collection_events(file_events, "File", extract_file_message, limit=10))
-    activity.extend(get_collection_events(system_events, "System", extract_system_message, limit=5))
-    activity.extend(get_collection_events(network_events, "Network", extract_network_message, limit=5))
-    activity.extend(get_collection_events(usb_events, "USB", extract_usb_message, limit=5))
-    activity.extend(get_collection_events(log_events, "Log", extract_log_message, limit=5))
+    activity.extend(get_collection_events(file_events, "File", extract_file_message, limit=15))
+    activity.extend(get_collection_events(system_events, "System", extract_system_message, limit=10))
+    activity.extend(get_collection_events(network_events, "Network", extract_network_message, limit=10))
+    activity.extend(get_collection_events(usb_events, "USB", extract_usb_message, limit=10))
+    activity.extend(get_collection_events(log_events, "Log", extract_log_message, limit=10))
 
     activity.sort(key=lambda x: x["_sort_key"], reverse=True)
 
@@ -146,4 +163,4 @@ def recent_activity():
     for item in activity:
         item.pop("_sort_key", None)
 
-    return activity[:15]
+    return activity[:30]
