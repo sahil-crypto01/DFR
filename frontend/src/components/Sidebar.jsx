@@ -72,7 +72,7 @@ function Sidebar() {
       items: [
         { name: "Evidence Integrity", path: "/evidence", icon: <FaFingerprint /> },
         { name: "Advanced Search", path: "/search", icon: <FaSearch /> },
-        { name: "Security Reports", path: "/reports", icon: <FaFilePdf /> },
+        { name: "Forensic Reports", path: "/reports", icon: <FaFilePdf /> },
         { name: "Forensic Analytics", path: "/analytics", icon: <FaChartBar /> },
       ],
     },
@@ -92,14 +92,14 @@ function Sidebar() {
     <aside className={`soc-sidebar ${collapsed ? "collapsed" : ""}`}>
       {/* Brand Header */}
       <div className="soc-sidebar-header">
-        <NavLink to="/" className="soc-sidebar-brand" title="DFRF SOC Console">
+        <NavLink to="/" className="soc-sidebar-brand" title="DFRF Forensic Workstation">
           <div className="soc-sidebar-logo-icon">
             <FaShieldAlt />
           </div>
           {!collapsed && (
             <div className="soc-sidebar-brand-text">
-              <span className="soc-sidebar-brand-title">DFRF // SOC</span>
-              <span className="soc-sidebar-brand-sub">ENTERPRISE FORENSICS</span>
+              <span className="soc-sidebar-brand-title">DFRF // FORENSICS</span>
+              <span className="soc-sidebar-brand-sub">READINESS FRAMEWORK</span>
             </div>
           )}
         </NavLink>

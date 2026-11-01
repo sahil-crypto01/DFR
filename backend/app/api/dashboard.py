@@ -11,6 +11,7 @@ from app.database.db import (
     process_events,
     evidence_hashes,
     agent_heartbeats,
+    monitoring_sessions,
 )
 
 router = APIRouter()
@@ -162,6 +163,23 @@ def dashboard_stats():
     boot_time = str(latest_system.get("boot_time", "")) if latest_system else ""
     user = latest_system.get("username") or latest_system.get("user", "System") if latest_system else "System"
 
+    # Active Monitoring Session
+    active_session_data = {"active": False, "session_id": None}
+    try:
+        active_sess = monitoring_sessions.find_one({"status": "ACTIVE"}, sort=[("start_time", -1)])
+        if active_sess:
+            st = active_sess.get("start_time")
+            st_str = st.isoformat() if isinstance(st, datetime) else str(st or "")
+            active_session_data = {
+                "active": True,
+                "session_id": active_sess.get("session_id"),
+                "case_reference": active_sess.get("case_reference", "LIVE-AUDIT"),
+                "investigator": active_sess.get("username", "Investigator"),
+                "start_time": st_str,
+            }
+    except Exception:
+        pass
+
     return {
         "file_events": file_count,
         "process_events": process_count,
@@ -183,6 +201,7 @@ def dashboard_stats():
         "user": user,
         "agent_status": agent_status,
         "agent_last_seen": agent_last_seen,
+        "active_session": active_session_data,
         "severity_counts": {
             "critical": crit_count,
             "high": high_count,

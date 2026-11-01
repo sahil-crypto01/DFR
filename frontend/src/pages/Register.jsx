@@ -63,7 +63,7 @@ function Register() {
 
     try {
       await register(form);
-      setSuccess("Operator account registered successfully! Redirecting to login terminal...");
+      setSuccess("Investigator account registered successfully! Redirecting to login portal...");
       setTimeout(() => {
         navigate("/login");
       }, 2000);
@@ -87,10 +87,10 @@ function Register() {
           <div className="soc-login-logo">
             <FaShieldAlt />
           </div>
-          <div className="soc-login-title">ANALYST REGISTRATION</div>
+          <div className="soc-login-title">INVESTIGATOR ONBOARDING</div>
           <div className="soc-login-subtitle">Digital Forensic Readiness Framework</div>
           <div className="soc-login-badge">
-            OPERATOR ONBOARDING GATEWAY
+            DFIR EXAMINER CREDENTIAL PORTAL
           </div>
         </div>
 
@@ -241,9 +241,9 @@ function Register() {
 
         {/* Security Notice Footer */}
         <div className="soc-login-footer">
-          <span>ROLE ASSIGNMENT: OPERATOR (USER)</span>
+          <span>ROLE ASSIGNMENT: INVESTIGATOR (USER)</span>
           <span style={{ color: "var(--text-dim)", fontSize: "10px" }}>
-            New public registrations are provisioned with standard investigator privileges.
+            New public registrations are provisioned with standard forensic examiner privileges.
           </span>
         </div>
       </div>

@@ -32,11 +32,12 @@ from app.api.process import router as process_router
 from app.api.network import router as network_router
 from app.api.case_management import router as case_router
 from app.api.agent import router as agent_router
+from app.api.sessions import router as sessions_router
 
 app = FastAPI(
-    title="Digital Forensic Readiness API",
-    description="Enterprise SOC and Forensic Investigation Framework Backend",
-    version="2.0.0"
+    title="Digital Forensic Readiness Framework API",
+    description="DFRF Forensic Readiness & Investigation Workstation Backend",
+    version="2.1.0"
 )
 
 # Run bootstrap on startup
@@ -85,6 +86,7 @@ app.include_router(process_router)
 app.include_router(network_router)
 app.include_router(case_router)
 app.include_router(agent_router)
+app.include_router(sessions_router)
 
 
 @app.get("/")

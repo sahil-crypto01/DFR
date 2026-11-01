@@ -42,8 +42,8 @@ function AlertPanel() {
       ) : alerts.length === 0 ? (
         <div className="soc-empty-state" style={{ padding: "24px" }}>
           <FaShieldAlt className="soc-empty-icon" style={{ color: "var(--sev-low)" }} />
-          <span className="soc-empty-title">All Endpoints Secure</span>
-          <span className="soc-empty-desc">No active security alerts reported by collectors.</span>
+          <span className="soc-empty-title">All Endpoints Monitored & Verified</span>
+          <span className="soc-empty-desc">No unhandled forensic anomalies reported by collectors.</span>
         </div>
       ) : (
         alerts.map((al, idx) => {

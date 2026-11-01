@@ -127,17 +127,17 @@ function UserManagement() {
         <div className="soc-users-hero-info">
           <div className="soc-users-hero-title">
             <FaUserShield color="var(--accent-cyan)" />
-            SOC ACCESS CONTROL & ANALYST PROVISIONING
+            FORENSIC ACCESS CONTROL & INVESTIGATOR ONBOARDING
           </div>
           <div className="soc-users-hero-desc">
-            Manage authorized digital forensics investigators, SOC tier analysts, and framework administrators with
+            Manage authorized digital forensics investigators, forensic examiners, and framework administrators with
             role-based access control (RBAC).
           </div>
         </div>
 
         <div style={{ display: "flex", gap: "10px" }}>
           <span className="soc-table-count-badge">
-            {users.length} AUTHORIZED OPERATORS
+            {users.length} AUTHORIZED INVESTIGATORS
           </span>
         </div>
       </div>
@@ -145,7 +145,7 @@ function UserManagement() {
       {/* Provision User Form */}
       <div className="soc-user-add-panel">
         <div className="soc-user-add-title">
-          <FaUserPlus color="var(--accent-cyan)" /> Provision New Security Operator
+          <FaUserPlus color="var(--accent-cyan)" /> Provision New Forensic Investigator
         </div>
 
         {error && (
@@ -241,7 +241,7 @@ function UserManagement() {
       <div className="soc-table-wrapper">
         <div className="soc-table-toolbar">
           <div className="soc-table-title-group">
-            <span className="soc-table-title">Authorized Operators Ledger</span>
+            <span className="soc-table-title">Authorized Investigators Ledger</span>
             <span className="soc-table-count-badge">{users.length} ACCOUNTS</span>
           </div>
         </div>
@@ -250,7 +250,7 @@ function UserManagement() {
           <table className="soc-table">
             <thead>
               <tr>
-                <th>Operator</th>
+                <th>Investigator</th>
                 <th>Email</th>
                 <th>Role</th>
                 <th>Status</th>

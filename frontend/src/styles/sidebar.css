@@ -5,8 +5,9 @@
   border-right: 1px solid var(--border-subtle);
   display: flex;
   flex-direction: column;
-  position: sticky;
-  top: 0;
+  position: relative;
+  flex-shrink: 0;
+  overflow: hidden;
   z-index: 100;
   transition: width 0.25s ease;
   user-select: none;

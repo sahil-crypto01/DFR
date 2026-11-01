@@ -15,12 +15,43 @@ from app.database.db import (
     usb_events,
     log_events,
     agent_heartbeats,
+    monitoring_sessions,
 )
 from app.api.websocket import broadcast
 
 logger = logging.getLogger("uvicorn.error")
 
 router = APIRouter(prefix="/agent", tags=["Monitoring Agent"])
+
+
+def get_active_session_id(provided_id: Optional[str] = None) -> str:
+    if provided_id and provided_id != "BASELINE":
+        return provided_id
+    try:
+        active = monitoring_sessions.find_one({"status": "ACTIVE"}, sort=[("start_time", -1)])
+        if active:
+            return active.get("session_id", "BASELINE")
+    except Exception:
+        pass
+    return "BASELINE"
+
+
+@router.get("/active-session")
+def get_current_active_session():
+    """Retrieve currently active monitoring session ID for telemetry tagging"""
+    try:
+        active = monitoring_sessions.find_one({"status": "ACTIVE"}, sort=[("start_time", -1)])
+        if active:
+            return {
+                "active": True,
+                "session_id": active.get("session_id"),
+                "case_reference": active.get("case_reference"),
+                "investigator": active.get("username"),
+                "start_time": active.get("start_time")
+            }
+    except Exception:
+        pass
+    return {"active": False, "session_id": "BASELINE"}
 
 
 def verify_agent_token(x_agent_token: str = Header(default="")):

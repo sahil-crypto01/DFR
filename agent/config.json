@@ -1,0 +1,11 @@
+{
+  "api_url": "https://dfrf-2rk5.onrender.com",
+  "agent_token": "m_nRuFLCfYqOQffN9ZcqdN9GGJ9B4K87KZ10x463pKQ",
+  "monitored_folder": "C:\\Users\\sahil\\Desktop\\forensic_test",
+  "heartbeat_interval_seconds": 15,
+  "system_interval_seconds": 15,
+  "process_interval_seconds": 10,
+  "network_interval_seconds": 15,
+  "usb_interval_seconds": 5,
+  "log_interval_seconds": 15
+}

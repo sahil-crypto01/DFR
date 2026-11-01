@@ -262,7 +262,7 @@ function Analytics() {
             }}
           >
             <FaShieldAlt color="var(--accent-cyan)" />
-            SOC TELEMETRY ANALYTICS & THREAT INTELLIGENCE
+            FORENSIC TELEMETRY ANALYTICS & ARTIFACT INTELLIGENCE
           </div>
           <div style={{ fontSize: "13px", color: "var(--text-muted)", marginTop: "4px" }}>
             Aggregated intelligence metrics across host operating system events, process activity, network sockets,

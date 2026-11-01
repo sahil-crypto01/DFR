@@ -44,10 +44,10 @@ function Login() {
           <div className="soc-login-logo">
             <FaShieldAlt />
           </div>
-          <div className="soc-login-title">DFRF COMMAND TERMINAL</div>
+          <div className="soc-login-title">DFIR ACCESS PORTAL</div>
           <div className="soc-login-subtitle">Digital Forensic Readiness Framework</div>
           <div className="soc-login-badge">
-            SOC AUTHENTICATION GATEWAY
+            FORENSIC INVESTIGATION GATEWAY
           </div>
         </div>
 
@@ -62,7 +62,7 @@ function Login() {
         {/* Login Form */}
         <form className="soc-login-form" onSubmit={handleLogin}>
           <div className="soc-form-group">
-            <label className="soc-form-label">Operator Handle or Email</label>
+            <label className="soc-form-label">Investigator Handle or Email</label>
             <div className="soc-input-wrapper">
               <FaUser className="soc-input-icon" />
               <input
@@ -79,7 +79,7 @@ function Login() {
           </div>
 
           <div className="soc-form-group">
-            <label className="soc-form-label">Security Credential</label>
+            <label className="soc-form-label">Investigator Password</label>
             <div className="soc-input-wrapper">
               <FaLock className="soc-input-icon" />
               <input
@@ -105,19 +105,19 @@ function Login() {
                 <FaSpinner className="spin" /> Authenticating Session...
               </span>
             ) : (
-              "Initialize Session"
+              "Authenticate Investigator"
             )}
           </button>
         </form>
 
         {/* Register link */}
         <div style={{ textAlign: "center", fontSize: "12px", color: "var(--text-muted)", marginTop: "4px" }}>
-          Need an operator account?{" "}
+          Need an investigator account?{" "}
           <Link
             to="/register"
             style={{ color: "var(--accent-cyan)", textDecoration: "none", fontWeight: 600 }}
           >
-            Register terminal account
+            Register investigator account
           </Link>
         </div>
 

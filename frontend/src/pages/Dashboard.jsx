@@ -3,7 +3,7 @@ import api from "../services/api";
 import "../styles/dashboard.css";
 
 import StatCard from "../components/StatCard";
-import SecurityPosture from "../components/SecurityPosture";
+import ForensicReadinessPosture from "../components/ForensicReadinessPosture";
 import RecentActivity from "../components/RecentActivity";
 import AlertPanel from "../components/AlertPanel";
 
@@ -233,15 +233,15 @@ function Dashboard() {
 
   return (
     <div className="soc-dashboard">
-      {/* Dashboard SOC Header */}
+      {/* Dashboard Forensic Header */}
       <div className="soc-page-header">
         <div className="soc-page-header-title">
           <h1>
             <FaShieldAlt style={{ color: "var(--accent-cyan)" }} />
-            SECURITY OPERATIONS COMMAND CENTER
+            DIGITAL FORENSIC INVESTIGATION DASHBOARD
           </h1>
           <p>
-            Enterprise Forensic Readiness, Host Telemetry & Real-Time Incident Monitoring
+            ISO/IEC 27037 Forensic Readiness, Live Artifact Ingestion & Evidence Preservation
           </p>
         </div>
 
@@ -328,7 +328,7 @@ function Dashboard() {
         />
 
         <StatCard
-          title="Security Alerts"
+          title="Forensic Alerts"
           value={stats.alerts}
           icon={<FaBell />}
           color="#f43f5e"
@@ -337,21 +337,22 @@ function Dashboard() {
         />
       </section>
 
-      {/* Section B: Security Posture Overview */}
-      <SecurityPosture
+      {/* Section B: Forensic Readiness Posture & Live Session Controls */}
+      <ForensicReadinessPosture
         stats={stats}
         isConnected={isConnected}
         lastSyncTime={lastSyncTime}
+        onSessionChanged={handleManualRefresh}
       />
 
       {/* Section C: Real-Time Event Feed (Left) & Threat Alerts (Right) */}
       <div className="soc-grid-2col">
-        {/* Left: Real-Time Security Event Timeline */}
+        {/* Left: Real-Time Forensic Event Timeline */}
         <div className="soc-panel">
           <div className="soc-panel-header">
             <span className="soc-panel-title">
               <FaShieldAlt style={{ color: "var(--accent-cyan)" }} />
-              REAL-TIME SECURITY EVENT FEED
+              REAL-TIME FORENSIC EVENT TIMELINE
             </span>
             <span className="soc-table-count-badge">LIVE STREAM</span>
           </div>
@@ -363,7 +364,7 @@ function Dashboard() {
           <div className="soc-panel-header">
             <span className="soc-panel-title">
               <FaBell style={{ color: "var(--sev-critical)" }} />
-              CRITICAL INCIDENT QUEUE
+              CRITICAL FORENSIC QUEUE
             </span>
             <span className="badge-severity badge-high">PRIORITY</span>
           </div>
@@ -392,7 +393,7 @@ function Dashboard() {
           <div className="soc-panel-header">
             <span className="soc-panel-title">
               <FaChartBar style={{ color: "var(--sev-high)" }} />
-              SECURITY THREAT SEVERITY
+              FORENSIC ANOMALY SEVERITY
             </span>
             <span className="soc-table-count-badge">INCIDENT RISK</span>
           </div>
@@ -487,7 +488,7 @@ function Dashboard() {
           </div>
 
           <div className="soc-host-item">
-            <span className="soc-host-key">OPERATOR:</span>
+            <span className="soc-host-key">INVESTIGATOR:</span>
             <span className="soc-host-val">{stats.user || "Administrator"}</span>
           </div>
         </div>

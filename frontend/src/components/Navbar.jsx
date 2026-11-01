@@ -80,7 +80,7 @@ function Navbar() {
         <div className="soc-navbar-brand">
           <div className="soc-navbar-title">
             <FaShieldAlt style={{ color: "var(--accent-cyan)" }} />
-            <span>DFRF // SOC CONSOLE</span>
+            <span>DFRF // FORENSIC WORKSTATION</span>
           </div>
           <span className="soc-navbar-subtitle">
             Digital Forensic Readiness Framework
@@ -124,9 +124,9 @@ function Navbar() {
         <div className="soc-notification-wrapper" ref={dropdownRef}>
           <button
             className="soc-icon-btn"
-            title="Live Security Alerts"
+            title="Live Forensic Alerts"
             onClick={() => setShowAlertsDropdown((prev) => !prev)}
-            aria-label="Security Alerts"
+            aria-label="Forensic Alerts"
           >
             <FaBell />
             {alerts.length > 0 && (
@@ -137,7 +137,7 @@ function Navbar() {
           {showAlertsDropdown && (
             <div className="soc-alert-dropdown">
               <div className="soc-alert-dropdown-header">
-                <span>SECURITY INCIDENTS ({alerts.length})</span>
+                <span>FORENSIC ANOMALIES & ALERTS ({alerts.length})</span>
                 <span
                   style={{ color: "var(--accent-cyan)", cursor: "pointer", fontSize: "11px" }}
                   onClick={() => {
@@ -151,7 +151,7 @@ function Navbar() {
               <div className="soc-alert-dropdown-list">
                 {alerts.length === 0 ? (
                   <div style={{ padding: "16px", textAlign: "center", color: "var(--text-dim)", fontSize: "12px" }}>
-                    No critical security alerts currently reported.
+                    No critical forensic anomalies currently reported.
                   </div>
                 ) : (
                   alerts.map((al, idx) => (
@@ -191,7 +191,7 @@ function Navbar() {
         </div>
 
         {/* Logout */}
-        <button className="soc-btn-logout" onClick={handleLogout} title="Sign Out of SOC">
+        <button className="soc-btn-logout" onClick={handleLogout} title="Sign Out of Forensic Console">
           <FaSignOutAlt />
           <span>Exit</span>
         </button>

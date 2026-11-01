@@ -33,7 +33,7 @@ function Layout() {
       <div className="main-content">
         <Navbar />
 
-        <div style={{ padding: "25px" }}>
+        <main className="content-viewport">
           <Routes>
             {/* Dashboard */}
             <Route
@@ -158,7 +158,7 @@ function Layout() {
             {/* Unknown Route Fallback */}
             <Route path="*" element={<Navigate to="/" replace />} />
           </Routes>
-        </div>
+        </main>
       </div>
     </div>
   );

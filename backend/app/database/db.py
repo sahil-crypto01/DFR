@@ -108,6 +108,7 @@ cases = db["cases"] if db is not None else SafeCollection("cases")
 audit_logs = db["audit_logs"] if db is not None else SafeCollection("audit_logs")
 token_blacklist = db["token_blacklist"] if db is not None else SafeCollection("token_blacklist")
 agent_heartbeats = db["agent_heartbeats"] if db is not None else SafeCollection("agent_heartbeats")
+monitoring_sessions = db["monitoring_sessions"] if db is not None else SafeCollection("monitoring_sessions")
 
 
 def init_db_indexes():
@@ -123,6 +124,10 @@ def init_db_indexes():
         # Token blacklist TTL index (tokens expire automatically)
         token_blacklist.create_index("token", unique=True)
         token_blacklist.create_index("expires_at", expireAfterSeconds=0)
+
+        # Monitoring sessions indexes
+        monitoring_sessions.create_index("session_id", unique=True)
+        monitoring_sessions.create_index([("start_time", DESCENDING)])
 
         # Event collections timestamp indexes
         for col in [file_events, process_events, system_events, network_events, usb_events, log_events, audit_logs]:

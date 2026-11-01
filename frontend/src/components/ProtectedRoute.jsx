@@ -22,7 +22,7 @@ function ProtectedRoute({ children, requireAdmin = false }) {
         }}
       >
         <FaSpinner className="spin" style={{ fontSize: "32px", color: "var(--accent-cyan)" }} />
-        <span>AUTHENTICATING SOC CREDENTIALS...</span>
+        <span>AUTHENTICATING DFIR CREDENTIALS...</span>
       </div>
     );
   }
@@ -65,14 +65,14 @@ function ProtectedRoute({ children, requireAdmin = false }) {
           403 // ACCESS FORBIDDEN
         </h2>
         <p style={{ color: "var(--text-muted)", maxWidth: "480px", fontSize: "13px" }}>
-          This security domain is restricted to authorized System Administrators. Your current role is not permitted to access User Management operations.
+          This security domain is restricted to authorized Framework Administrators. Your current investigator role is not permitted to access Administrative User Management.
         </p>
         <button
           className="soc-btn soc-btn-primary"
           onClick={() => window.location.href = "/"}
           style={{ marginTop: "8px" }}
         >
-          <FaArrowLeft /> Return to SOC Dashboard
+          <FaArrowLeft /> Return to Forensic Dashboard
         </button>
       </div>
     );
