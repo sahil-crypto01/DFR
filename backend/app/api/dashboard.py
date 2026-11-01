@@ -1,4 +1,4 @@
-from datetime import datetime
+from datetime import datetime, timezone
 from pathlib import Path
 from fastapi import APIRouter
 
@@ -10,6 +10,7 @@ from app.database.db import (
     log_events,
     process_events,
     evidence_hashes,
+    agent_heartbeats,
 )
 
 router = APIRouter()
@@ -17,7 +18,6 @@ router = APIRouter()
 
 @router.get("/dashboard-stats")
 def dashboard_stats():
-
     # Event Counts (with safe fallbacks)
     try:
         file_count = file_events.count_documents({})
@@ -54,6 +54,22 @@ def dashboard_stats():
     except Exception:
         evidence_count = 0
 
+    # Agent Live Heartbeat Status
+    agent_status = "Disconnected"
+    agent_last_seen = None
+    try:
+        hb = agent_heartbeats.find_one(sort=[("last_seen", -1)])
+        if hb and hb.get("last_seen"):
+            ls = hb["last_seen"]
+            if ls.tzinfo is None:
+                ls = ls.replace(tzinfo=timezone.utc)
+            now = datetime.now(timezone.utc)
+            diff = (now - ls).total_seconds()
+            agent_status = "Connected" if diff < 60 else "Offline"
+            agent_last_seen = ls.isoformat()
+    except Exception:
+        pass
+
     # Latest System Information
     latest_system = None
     try:
@@ -67,7 +83,7 @@ def dashboard_stats():
     ram = latest_system.get("ram_usage", 0) if latest_system else 0
     disk = latest_system.get("disk_usage", 0) if latest_system else 0
 
-    # Latest Event: check both file_events and usb_events
+    # Latest Event: check file_events and usb_events
     latest_file = None
     latest_usb = None
     try:
@@ -112,7 +128,7 @@ def dashboard_stats():
         latest_event = "No Recent Activity"
         last_event_time = ""
 
-    # Calculate real threat severity counts from forensic events
+    # Real threat severity counts
     crit_count = 0
     try:
         crit_count += system_events.count_documents({"risk": {"$in": ["Critical", "CRITICAL", "critical"]}})
@@ -165,6 +181,8 @@ def dashboard_stats():
         "uptime": uptime,
         "boot_time": boot_time,
         "user": user,
+        "agent_status": agent_status,
+        "agent_last_seen": agent_last_seen,
         "severity_counts": {
             "critical": crit_count,
             "high": high_count,

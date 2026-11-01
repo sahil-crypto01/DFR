@@ -8,6 +8,7 @@ from app.database.db import (
     network_events,
     usb_events,
     log_events,
+    process_events,
 )
 
 logger = logging.getLogger("uvicorn.error")
@@ -18,7 +19,6 @@ def format_timestamp(ts):
     if isinstance(ts, datetime):
         return ts.strftime("%Y-%m-%d %H:%M:%S")
     if isinstance(ts, str):
-        # Clean ISO 'T' and 'Z' for human readability
         return ts.replace("T", " ").replace("Z", "")[:19]
     return str(ts or "")
 
@@ -56,6 +56,13 @@ def extract_file_message(event):
         return f"Modified: {file_path}"
     else:
         return f"{event_type.capitalize()}: {file_path}"
+
+
+def extract_process_message(event):
+    name = event.get("name") or "Process"
+    pid = event.get("pid") or ""
+    cpu = event.get("cpu_usage") or 0
+    return f"Process {name} (PID: {pid}) | CPU: {cpu}%"
 
 
 def extract_system_message(event):
@@ -114,7 +121,6 @@ def get_collection_events(collection, category, extract_fn, limit=10):
         else:
             action = category.upper()
 
-        # Determine realistic severity from event risk/action
         raw_risk = str(event.get("risk") or event.get("severity") or "").capitalize()
         if raw_risk in ("Critical", "High", "Medium", "Low"):
             severity = raw_risk
@@ -152,15 +158,15 @@ def recent_activity():
     activity = []
 
     activity.extend(get_collection_events(file_events, "File", extract_file_message, limit=15))
-    activity.extend(get_collection_events(system_events, "System", extract_system_message, limit=10))
+    activity.extend(get_collection_events(process_events, "Process", extract_process_message, limit=10))
+    activity.extend(get_collection_events(system_events, "System", extract_system_message, limit=8))
     activity.extend(get_collection_events(network_events, "Network", extract_network_message, limit=10))
-    activity.extend(get_collection_events(usb_events, "USB", extract_usb_message, limit=10))
-    activity.extend(get_collection_events(log_events, "Log", extract_log_message, limit=10))
+    activity.extend(get_collection_events(usb_events, "USB", extract_usb_message, limit=8))
+    activity.extend(get_collection_events(log_events, "Log", extract_log_message, limit=8))
 
     activity.sort(key=lambda x: x["_sort_key"], reverse=True)
 
-    # Clean internal _sort_key before sending response
     for item in activity:
         item.pop("_sort_key", None)
 
-    return activity[:30]
+    return activity[:35]

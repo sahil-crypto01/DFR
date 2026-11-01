@@ -1,27 +1,13 @@
+import sys
+from pathlib import Path
 
-from app.database.db import users
-from passlib.context import CryptContext
+# Add backend directory to path
+backend_dir = Path(__file__).resolve().parent
+if str(backend_dir) not in sys.path:
+    sys.path.insert(0, str(backend_dir))
 
-pwd_context = CryptContext(
-    schemes=["bcrypt"],
-    deprecated="auto"
-)
+from app.core.bootstrap import bootstrap_system
 
-USERNAME = "admin"
-PASSWORD = "Admin@12345"
-
-existing_user = users.find_one({"username": USERNAME})
-
-if existing_user:
-    print("Admin account already exists.")
-    print("No password was changed.")
-else:
-    users.insert_one({
-        "username": USERNAME,
-        "password": pwd_context.hash(PASSWORD),
-        "role": "Admin"
-    })
-
-    print("Default admin account created successfully!")
-    print("Username: admin")
-    print("Password: Admin@12345")
+if __name__ == "__main__":
+    print("[DFRF] Provisioning / Verifying Initial Administrator...")
+    bootstrap_system()

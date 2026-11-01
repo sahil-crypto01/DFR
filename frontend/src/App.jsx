@@ -1,7 +1,9 @@
 import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
+import { AuthProvider, useAuth } from "./context/AuthContext";
 
 import Sidebar from "./components/Sidebar";
 import Navbar from "./components/Navbar";
+import ProtectedRoute from "./components/ProtectedRoute";
 
 import Dashboard from "./pages/Dashboard";
 import FileEvents from "./pages/FileEvents";
@@ -14,6 +16,7 @@ import Reports from "./pages/Reports";
 import Analytics from "./pages/Analytics";
 import Search from "./pages/Search";
 import Login from "./pages/Login";
+import Register from "./pages/Register";
 import UserManagement from "./pages/UserManagement";
 import ProcessMonitor from "./pages/ProcessMonitor";
 
@@ -21,12 +24,6 @@ import "./styles/sidebar.css";
 import "./styles/navbar.css";
 import "./styles/cards.css";
 import "./styles/login.css";
-
-function ProtectedRoute({ children }) {
-  const token = localStorage.getItem("token");
-
-  return token ? children : <Navigate to="/login" replace />;
-}
 
 function Layout() {
   return (
@@ -38,7 +35,6 @@ function Layout() {
 
         <div style={{ padding: "25px" }}>
           <Routes>
-
             {/* Dashboard */}
             <Route
               path="/"
@@ -49,7 +45,7 @@ function Layout() {
               }
             />
 
-            {/* NEW Process Monitor */}
+            {/* Live Process Telemetry */}
             <Route
               path="/process-monitor"
               element={
@@ -59,8 +55,7 @@ function Layout() {
               }
             />
 
-            {/* Existing Modules */}
-
+            {/* File Integrity Watchdog */}
             <Route
               path="/file-events"
               element={
@@ -70,6 +65,7 @@ function Layout() {
               }
             />
 
+            {/* Host System Telemetry */}
             <Route
               path="/system-events"
               element={
@@ -79,6 +75,7 @@ function Layout() {
               }
             />
 
+            {/* Network Sockets */}
             <Route
               path="/network-events"
               element={
@@ -88,6 +85,7 @@ function Layout() {
               }
             />
 
+            {/* USB Media Watchdog */}
             <Route
               path="/usb-events"
               element={
@@ -97,6 +95,7 @@ function Layout() {
               }
             />
 
+            {/* System Audit Syslog */}
             <Route
               path="/log-events"
               element={
@@ -106,6 +105,7 @@ function Layout() {
               }
             />
 
+            {/* Evidence Cryptographic Vault */}
             <Route
               path="/evidence"
               element={
@@ -115,6 +115,7 @@ function Layout() {
               }
             />
 
+            {/* Forensic Reports */}
             <Route
               path="/reports"
               element={
@@ -124,6 +125,7 @@ function Layout() {
               }
             />
 
+            {/* Telemetry Analytics */}
             <Route
               path="/analytics"
               element={
@@ -133,6 +135,7 @@ function Layout() {
               }
             />
 
+            {/* Correlation Search Console */}
             <Route
               path="/search"
               element={
@@ -142,18 +145,18 @@ function Layout() {
               }
             />
 
+            {/* Admin User Management - Strictly Admin Role Guarded */}
             <Route
               path="/users"
               element={
-                <ProtectedRoute>
+                <ProtectedRoute requireAdmin={true}>
                   <UserManagement />
                 </ProtectedRoute>
               }
             />
 
-            {/* Redirect Unknown Routes */}
+            {/* Unknown Route Fallback */}
             <Route path="*" element={<Navigate to="/" replace />} />
-
           </Routes>
         </div>
       </div>
@@ -161,26 +164,39 @@ function Layout() {
   );
 }
 
+function PublicRoute({ children }) {
+  const { isAuthenticated, loading } = useAuth();
+  if (loading) return null;
+  return isAuthenticated ? <Navigate to="/" replace /> : children;
+}
+
 function App() {
-  const token = localStorage.getItem("token");
-
   return (
-    <BrowserRouter>
-      <Routes>
+    <AuthProvider>
+      <BrowserRouter>
+        <Routes>
+          <Route
+            path="/login"
+            element={
+              <PublicRoute>
+                <Login />
+              </PublicRoute>
+            }
+          />
 
-        <Route
-          path="/login"
-          element={
-            token
-              ? <Navigate to="/" replace />
-              : <Login />
-          }
-        />
+          <Route
+            path="/register"
+            element={
+              <PublicRoute>
+                <Register />
+              </PublicRoute>
+            }
+          />
 
-        <Route path="/*" element={<Layout />} />
-
-      </Routes>
-    </BrowserRouter>
+          <Route path="/*" element={<Layout />} />
+        </Routes>
+      </BrowserRouter>
+    </AuthProvider>
   );
 }
 

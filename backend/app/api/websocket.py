@@ -26,4 +26,5 @@ async def broadcast(data):
             disconnected.append(client)
 
     for client in disconnected:
-        clients.remove(client)
+        if client in clients:
+            clients.remove(client)

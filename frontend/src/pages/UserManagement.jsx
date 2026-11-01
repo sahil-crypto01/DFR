@@ -6,6 +6,9 @@ import {
   FaShieldAlt,
   FaCheckCircle,
   FaTimesCircle,
+  FaToggleOn,
+  FaToggleOff,
+  FaSpinner,
 } from "react-icons/fa";
 import api from "../services/api";
 import "../styles/users.css";
@@ -19,9 +22,11 @@ function UserManagement() {
   const [success, setSuccess] = useState("");
 
   const [form, setForm] = useState({
+    fullName: "",
     username: "",
+    email: "",
     password: "",
-    role: "Investigator",
+    role: "User",
     status: "Active",
   });
 
@@ -34,6 +39,7 @@ function UserManagement() {
       }
     } catch (err) {
       console.error("Failed to load users:", err);
+      setError(err.response?.data?.detail || "Failed to load user records.");
     } finally {
       setLoading(false);
     }
@@ -45,8 +51,13 @@ function UserManagement() {
 
   const addUser = async (e) => {
     e.preventDefault();
-    if (!form.username.trim() || !form.password.trim()) {
-      setError("Username and password are required.");
+    if (!form.username.trim() || !form.password.trim() || !form.email.trim()) {
+      setError("Username, email, and password are required.");
+      return;
+    }
+
+    if (form.password.length < 8) {
+      setError("Password must be at least 8 characters long.");
       return;
     }
 
@@ -55,34 +66,57 @@ function UserManagement() {
       setError("");
       setSuccess("");
 
-      await api.post("/users", form);
+      await api.post("/users", {
+        full_name: form.fullName.trim() || form.username.trim(),
+        username: form.username.trim(),
+        email: form.email.trim(),
+        password: form.password,
+        role: form.role,
+        status: form.status,
+      });
 
-      setSuccess(`Operator ${form.username} provisioned successfully.`);
+      setSuccess(`Operator '${form.username}' provisioned successfully.`);
       setForm({
+        fullName: "",
         username: "",
+        email: "",
         password: "",
-        role: "Investigator",
+        role: "User",
         status: "Active",
       });
       loadUsers();
       setTimeout(() => setSuccess(""), 4000);
     } catch (err) {
-      setError(err.response?.data?.detail || "Failed to provision user.");
+      setError(err.response?.data?.detail || "Failed to provision operator.");
     } finally {
       setSubmitting(false);
     }
   };
 
+  const toggleStatus = async (user) => {
+    const newStatus = user.status === "Active" ? "Suspended" : "Active";
+    try {
+      await api.put(`/users/${user.id || user._id}`, { status: newStatus });
+      setUsers((prev) =>
+        prev.map((u) => ((u.id || u._id) === (user.id || user._id) ? { ...u, status: newStatus } : u))
+      );
+      setSuccess(`Account '${user.username}' status set to ${newStatus}.`);
+      setTimeout(() => setSuccess(""), 3000);
+    } catch (err) {
+      alert(err.response?.data?.detail || "Failed to update account status.");
+    }
+  };
+
   const deleteUser = async (id, uname) => {
-    if (!window.confirm(`Revoke credentials and delete account '${uname}'?`)) return;
+    if (!window.confirm(`Revoke credentials and permanently delete operator '${uname}'?`)) return;
 
     try {
       await api.delete(`/users/${id}`);
-      setUsers((prev) => prev.filter((u) => u._id !== id));
-      setSuccess(`Account '${uname}' deleted successfully.`);
+      setUsers((prev) => prev.filter((u) => (u.id || u._id) !== id));
+      setSuccess(`Operator '${uname}' removed successfully.`);
       setTimeout(() => setSuccess(""), 4000);
     } catch (err) {
-      alert(err.response?.data?.detail || "Failed to delete user.");
+      alert(err.response?.data?.detail || "Failed to delete operator.");
     }
   };
 
@@ -127,7 +161,17 @@ function UserManagement() {
 
         <form onSubmit={addUser} className="soc-user-form-grid">
           <div className="soc-user-form-group">
-            <label>Operator Username</label>
+            <label>Full Name</label>
+            <input
+              placeholder="e.g. John Doe"
+              value={form.fullName}
+              onChange={(e) => setForm({ ...form, fullName: e.target.value })}
+              required
+            />
+          </div>
+
+          <div className="soc-user-form-group">
+            <label>Operator Handle</label>
             <input
               placeholder="e.g. j.doe"
               value={form.username}
@@ -137,7 +181,18 @@ function UserManagement() {
           </div>
 
           <div className="soc-user-form-group">
-            <label>Access Password</label>
+            <label>Email Address</label>
+            <input
+              type="email"
+              placeholder="e.g. j.doe@agency.gov"
+              value={form.email}
+              onChange={(e) => setForm({ ...form, email: e.target.value })}
+              required
+            />
+          </div>
+
+          <div className="soc-user-form-group">
+            <label>Password (Min 8 chars)</label>
             <input
               type="password"
               placeholder="••••••••••••"
@@ -148,14 +203,15 @@ function UserManagement() {
           </div>
 
           <div className="soc-user-form-group">
-            <label>Assigned Role</label>
+            <label>Role</label>
             <select
               value={form.role}
               onChange={(e) => setForm({ ...form, role: e.target.value })}
             >
-              <option value="Administrator">Administrator</option>
+              <option value="Admin">Administrator</option>
               <option value="Investigator">Investigator</option>
               <option value="Analyst">Security Analyst</option>
+              <option value="User">Standard User</option>
             </select>
           </div>
 
@@ -194,29 +250,33 @@ function UserManagement() {
           <table className="soc-table">
             <thead>
               <tr>
-                <th>Username</th>
-                <th>Assigned Role</th>
-                <th>Account Status</th>
-                <th style={{ textAlign: "right" }}>Revocation</th>
+                <th>Operator</th>
+                <th>Email</th>
+                <th>Role</th>
+                <th>Status</th>
+                <th>Registered</th>
+                <th>Last Login</th>
+                <th style={{ textAlign: "right" }}>Actions</th>
               </tr>
             </thead>
             <tbody>
               {loading ? (
                 <tr>
-                  <td colSpan="4" style={{ textAlign: "center", padding: "30px" }}>
+                  <td colSpan="7" style={{ textAlign: "center", padding: "30px" }}>
                     <div className="soc-skeleton-block" style={{ width: "200px", margin: "0 auto" }} />
                   </td>
                 </tr>
               ) : users.length === 0 ? (
                 <tr>
-                  <td colSpan="4" className="soc-table-empty">
+                  <td colSpan="7" className="soc-table-empty">
                     No operator accounts found.
                   </td>
                 </tr>
               ) : (
                 users.map((u) => {
+                  const uid = u.id || u._id;
                   const roleCls =
-                    u.role === "Administrator"
+                    u.role === "Admin" || u.role === "Administrator"
                       ? "soc-role-admin"
                       : u.role === "Investigator"
                       ? "soc-role-investigator"
@@ -225,9 +285,19 @@ function UserManagement() {
                   const isActive = (u.status || "Active").toLowerCase() === "active";
 
                   return (
-                    <tr key={u._id}>
-                      <td className="soc-td-mono" style={{ fontWeight: 600, color: "var(--text-main)" }}>
-                        {u.username}
+                    <tr key={uid}>
+                      <td>
+                        <div style={{ display: "flex", flexDirection: "column" }}>
+                          <span style={{ fontWeight: 600, color: "var(--text-main)" }}>
+                            {u.full_name || u.username}
+                          </span>
+                          <span className="soc-td-mono" style={{ fontSize: "11px", color: "var(--text-dim)" }}>
+                            @{u.username}
+                          </span>
+                        </div>
+                      </td>
+                      <td className="soc-td-mono" style={{ fontSize: "12px" }}>
+                        {u.email || "-"}
                       </td>
                       <td>
                         <span className={`soc-role-badge ${roleCls}`}>
@@ -235,22 +305,41 @@ function UserManagement() {
                         </span>
                       </td>
                       <td>
-                        {isActive ? (
-                          <span className="soc-status-active">
-                            <FaCheckCircle /> ACTIVE
-                          </span>
-                        ) : (
-                          <span className="soc-status-inactive">
-                            <FaTimesCircle /> SUSPENDED
-                          </span>
-                        )}
+                        <button
+                          onClick={() => toggleStatus(u)}
+                          style={{
+                            background: "transparent",
+                            border: "none",
+                            cursor: "pointer",
+                            display: "inline-flex",
+                            alignItems: "center",
+                            gap: "6px",
+                          }}
+                          title={`Click to set ${isActive ? "Suspended" : "Active"}`}
+                        >
+                          {isActive ? (
+                            <span className="soc-status-active">
+                              <FaCheckCircle /> ACTIVE
+                            </span>
+                          ) : (
+                            <span className="soc-status-inactive">
+                              <FaTimesCircle /> SUSPENDED
+                            </span>
+                          )}
+                        </button>
+                      </td>
+                      <td className="soc-td-mono" style={{ fontSize: "11px", whiteSpace: "nowrap" }}>
+                        {u.created_at || "-"}
+                      </td>
+                      <td className="soc-td-mono" style={{ fontSize: "11px", whiteSpace: "nowrap" }}>
+                        {u.last_login || "Never"}
                       </td>
                       <td style={{ textAlign: "right" }}>
                         <button
                           className="soc-btn soc-btn-danger"
                           style={{ padding: "4px 10px", fontSize: "11px" }}
-                          onClick={() => deleteUser(u._id, u.username)}
-                          title="Revoke access and delete"
+                          onClick={() => deleteUser(uid, u.username)}
+                          title="Revoke access and delete account"
                         >
                           <FaTrashAlt /> Revoke
                         </button>

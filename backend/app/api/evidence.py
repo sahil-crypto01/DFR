@@ -74,6 +74,7 @@ async def verify_evidence(file: UploadFile = File(...)):
 # Evidence History
 # -----------------------------
 @router.get("/evidence-history")
+@router.get("/evidence")
 def evidence_history():
 
     history = list(

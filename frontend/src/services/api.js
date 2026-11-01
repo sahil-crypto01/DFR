@@ -11,17 +11,37 @@ const api = axios.create({
   timeout: 45000,
 });
 
+// Request interceptor: attach Bearer token
 api.interceptors.request.use(
   (config) => {
     const token = localStorage.getItem("token");
-
     if (token) {
       config.headers.Authorization = `Bearer ${token}`;
     }
-
     return config;
   },
   (error) => Promise.reject(error)
+);
+
+// Response interceptor: handle 401 Unauthorized / session revocation
+api.interceptors.response.use(
+  (response) => response,
+  (error) => {
+    if (error.response && error.response.status === 401) {
+      // Avoid redirect loops on login/register endpoints
+      const url = error.config?.url || "";
+      if (!url.includes("/login") && !url.includes("/register")) {
+        localStorage.removeItem("token");
+        localStorage.removeItem("role");
+        localStorage.removeItem("username");
+        localStorage.removeItem("user");
+        if (window.location.pathname !== "/login") {
+          window.location.href = "/login";
+        }
+      }
+    }
+    return Promise.reject(error);
+  }
 );
 
 export default api;

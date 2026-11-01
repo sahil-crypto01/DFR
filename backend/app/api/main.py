@@ -14,10 +14,10 @@ from fastapi.middleware.cors import CORSMiddleware
 from app.database.db import (
     file_events,
     system_events,
-    network_events,
     usb_events,
     log_events,
 )
+from app.core.bootstrap import bootstrap_system
 
 from app.api.dashboard import router as dashboard_router
 from app.api.recent_activity import router as recent_router
@@ -33,7 +33,16 @@ from app.api.network import router as network_router
 from app.api.case_management import router as case_router
 from app.api.agent import router as agent_router
 
-app = FastAPI(title="Digital Forensic Readiness API")
+app = FastAPI(
+    title="Digital Forensic Readiness API",
+    description="Enterprise SOC and Forensic Investigation Framework Backend",
+    version="2.0.0"
+)
+
+# Run bootstrap on startup
+@app.on_event("startup")
+def on_startup():
+    bootstrap_system()
 
 # Configure CORS
 allowed_origins_env = os.getenv("ALLOWED_ORIGINS", "").strip()
@@ -77,17 +86,23 @@ app.include_router(network_router)
 app.include_router(case_router)
 app.include_router(agent_router)
 
+
 @app.get("/")
 def home():
     return {
-        "message": "Digital Forensic Readiness API is Running"
+        "framework": "Digital Forensic Readiness Framework (DFRF)",
+        "status": "ONLINE",
+        "version": "2.0.0",
+        "message": "DFRF SOC Backend API is Operational"
     }
 
 
 @app.get("/health")
 def health_check():
     return {
-        "status": "healthy"
+        "status": "healthy",
+        "service": "dfrf-backend",
+        "timestamp": datetime.utcnow().isoformat()
     }
 
 
@@ -102,9 +117,9 @@ def serialize_doc(doc):
 
 
 @app.get("/file-events")
-def get_file_events():
+def get_file_events(limit: int = 100):
     try:
-        data = list(file_events.find().sort([("timestamp", -1), ("_id", -1)]).limit(100))
+        data = list(file_events.find().sort([("timestamp", -1), ("_id", -1)]).limit(limit))
     except Exception:
         return []
 
@@ -119,9 +134,9 @@ def get_file_events():
 
 
 @app.get("/system-events")
-def get_system_events():
+def get_system_events(limit: int = 100):
     try:
-        data = list(system_events.find().sort([("timestamp", -1), ("_id", -1)]).limit(100))
+        data = list(system_events.find().sort([("timestamp", -1), ("_id", -1)]).limit(limit))
         for item in data:
             serialize_doc(item)
             if "user" not in item:
@@ -133,21 +148,10 @@ def get_system_events():
         return []
 
 
-@app.get("/network-events")
-def get_network_events():
-    try:
-        data = list(network_events.find().sort([("timestamp", -1), ("_id", -1)]).limit(100))
-        for item in data:
-            serialize_doc(item)
-        return data
-    except Exception:
-        return []
-
-
 @app.get("/usb-events")
-def get_usb_events():
+def get_usb_events(limit: int = 100):
     try:
-        data = list(usb_events.find().sort([("timestamp", -1), ("_id", -1)]).limit(100))
+        data = list(usb_events.find().sort([("timestamp", -1), ("_id", -1)]).limit(limit))
         for item in data:
             serialize_doc(item)
             if "file_system" not in item:
@@ -159,17 +163,15 @@ def get_usb_events():
         return []
 
 
-
 @app.get("/log-events")
-def get_log_events():
+def get_log_events(limit: int = 100):
     try:
-        data = list(log_events.find().sort([("timestamp", -1), ("_id", -1)]).limit(100))
+        data = list(log_events.find().sort([("timestamp", -1), ("_id", -1)]).limit(limit))
         for item in data:
             serialize_doc(item)
         return data
     except Exception:
         return []
-
 
 
 if __name__ == "__main__":

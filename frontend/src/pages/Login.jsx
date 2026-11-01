@@ -1,38 +1,35 @@
 import { useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { Link, useNavigate, useLocation } from "react-router-dom";
 import { FaShieldAlt, FaUser, FaLock, FaExclamationTriangle, FaSpinner } from "react-icons/fa";
-import api from "../services/api";
+import { useAuth } from "../context/AuthContext";
 import "../styles/login.css";
 
 function Login() {
   const navigate = useNavigate();
+  const location = useLocation();
+  const { login } = useAuth();
 
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
 
-  const login = async (e) => {
+  const from = location.state?.from?.pathname || "/";
+
+  const handleLogin = async (e) => {
     e.preventDefault();
     setError("");
     setLoading(true);
 
     try {
-      const res = await api.post("/login", {
-        username,
-        password,
-      });
-
-      localStorage.setItem("token", res.data.access_token);
-      localStorage.setItem("role", res.data.role);
-
-      navigate("/");
+      await login(username, password);
+      navigate(from, { replace: true });
     } catch (err) {
       const msg =
         err.response?.data?.detail ||
         (err.code === "ECONNABORTED" || !err.response
-          ? "Unable to reach backend server. Please check your backend URL and network connection."
-          : "Invalid Username or Password");
+          ? "Unable to reach backend server. Please verify backend connection and status."
+          : "Invalid Username/Email or Password.");
       setError(msg);
     } finally {
       setLoading(false);
@@ -63,15 +60,15 @@ function Login() {
         )}
 
         {/* Login Form */}
-        <form className="soc-login-form" onSubmit={login}>
+        <form className="soc-login-form" onSubmit={handleLogin}>
           <div className="soc-form-group">
-            <label className="soc-form-label">Operator Identifier</label>
+            <label className="soc-form-label">Operator Handle or Email</label>
             <div className="soc-input-wrapper">
               <FaUser className="soc-input-icon" />
               <input
                 type="text"
                 className="soc-input"
-                placeholder="Enter operator username"
+                placeholder="Username or registered email"
                 value={username}
                 onChange={(e) => setUsername(e.target.value)}
                 disabled={loading}
@@ -105,13 +102,24 @@ function Login() {
           >
             {loading ? (
               <span style={{ display: "inline-flex", alignItems: "center", gap: "8px" }}>
-                <FaSpinner className="spin" /> Authenticating...
+                <FaSpinner className="spin" /> Authenticating Session...
               </span>
             ) : (
               "Initialize Session"
             )}
           </button>
         </form>
+
+        {/* Register link */}
+        <div style={{ textAlign: "center", fontSize: "12px", color: "var(--text-muted)", marginTop: "4px" }}>
+          Need an operator account?{" "}
+          <Link
+            to="/register"
+            style={{ color: "var(--accent-cyan)", textDecoration: "none", fontWeight: 600 }}
+          >
+            Register terminal account
+          </Link>
+        </div>
 
         {/* Security Notice Footer */}
         <div className="soc-login-footer">

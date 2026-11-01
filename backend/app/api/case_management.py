@@ -55,10 +55,12 @@ def get_cases():
 
 @router.delete("/cases/{case_id}")
 def delete_case(case_id: str):
+    try:
+        obj_id = ObjectId(case_id)
+    except Exception:
+        raise HTTPException(400, "Invalid case identifier")
 
-    result = cases.delete_one(
-        {"_id": ObjectId(case_id)}
-    )
+    result = cases.delete_one({"_id": obj_id})
 
     if result.deleted_count == 0:
         raise HTTPException(404, "Case not found")

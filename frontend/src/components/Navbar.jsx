@@ -1,6 +1,7 @@
 import { useEffect, useState, useRef } from "react";
 import { FaBell, FaSearch, FaSignOutAlt, FaShieldAlt, FaTerminal, FaClock } from "react-icons/fa";
 import { useNavigate } from "react-router-dom";
+import { useAuth } from "../context/AuthContext";
 import api from "../services/api";
 import "../styles/navbar.css";
 
@@ -11,9 +12,11 @@ function Navbar() {
   const [showAlertsDropdown, setShowAlertsDropdown] = useState(false);
   const dropdownRef = useRef(null);
   const navigate = useNavigate();
+  const { user, role, logout } = useAuth();
 
-  const username = localStorage.getItem("username") || "Admin";
-  const role = localStorage.getItem("role") || "Supervisor";
+  const username = user?.username || "Admin";
+  const displayName = user?.full_name || username;
+  const userRole = role || "Analyst";
 
   // Clock
   useEffect(() => {
@@ -57,10 +60,8 @@ function Navbar() {
     return () => document.removeEventListener("mousedown", handleClickOutside);
   }, []);
 
-  const handleLogout = () => {
-    localStorage.removeItem("token");
-    localStorage.removeItem("role");
-    localStorage.removeItem("username");
+  const handleLogout = async () => {
+    await logout();
     navigate("/login");
   };
 
@@ -181,11 +182,11 @@ function Navbar() {
         {/* User Identity Pill */}
         <div className="soc-user-profile">
           <div className="soc-user-avatar">
-            {username.slice(0, 2).toUpperCase()}
+            {displayName.slice(0, 2).toUpperCase()}
           </div>
           <div className="soc-user-info">
-            <span className="soc-user-name">{username}</span>
-            <span className="soc-user-role">{role}</span>
+            <span className="soc-user-name">{displayName}</span>
+            <span className="soc-user-role">{userRole}</span>
           </div>
         </div>
 

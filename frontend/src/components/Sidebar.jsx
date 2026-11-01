@@ -19,10 +19,12 @@ import {
   FaServer,
   FaDatabase
 } from "react-icons/fa";
+import { useAuth } from "../context/AuthContext";
 import api from "../services/api";
 import "../styles/sidebar.css";
 
 function Sidebar() {
+  const { isAdmin } = useAuth();
   const [collapsed, setCollapsed] = useState(false);
   const [apiOnline, setApiOnline] = useState(true);
 
@@ -74,12 +76,16 @@ function Sidebar() {
         { name: "Forensic Analytics", path: "/analytics", icon: <FaChartBar /> },
       ],
     },
-    {
-      group: "Administration",
-      items: [
-        { name: "User Management", path: "/users", icon: <FaUsers /> },
-      ],
-    },
+    ...(isAdmin
+      ? [
+          {
+            group: "Administration",
+            items: [
+              { name: "User Management", path: "/users", icon: <FaUsers /> },
+            ],
+          },
+        ]
+      : []),
   ];
 
   return (
